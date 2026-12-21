@@ -1,15 +1,16 @@
 
-/* =====================================================
+/* ============================================
    CHAMELEON THERMOPILE
-   PHASE 16 - COMPLETE GAME CODE
-   ===================================================== */
+   PHASE 17 - CAMOUFLAGE PREDATOR EYE SYSTEM
+   COMPLETE INTEGRATED GAME CODE
+============================================ */
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// =====================================================
+// ============================================
 // HTML ELEMENTS
-// =====================================================
+// ============================================
 
 const mainMenu = document.getElementById("mainMenu");
 const levelPanel = document.getElementById("levelPanel");
@@ -17,23 +18,7 @@ const instructionsPanel = document.getElementById("instructionsPanel");
 const introPanel = document.getElementById("introPanel");
 const gameScreen = document.getElementById("gameScreen");
 
-const startBtn = document.getElementById("startBtn");
-const levelBtn = document.getElementById("levelBtn");
-const instructionsBtn = document.getElementById("instructionsBtn");
-
-const levelBackBtn = document.getElementById("levelBackBtn");
-const instructionsBackBtn = document.getElementById("instructionsBackBtn");
-const introBackBtn = document.getElementById("introBackBtn");
-
-const level1Btn = document.getElementById("level1Btn");
-const level2Btn = document.getElementById("level2Btn");
-const playLevel1Btn = document.getElementById("playLevel1Btn");
-
-const pauseBtn = document.getElementById("pauseBtn");
-const restartBtn = document.getElementById("restartBtn");
-const exitBtn = document.getElementById("exitBtn");
-
-const levelNameText = document.getElementById("levelName");
+const levelName = document.getElementById("levelName");
 const healthText = document.getElementById("health");
 const energyText = document.getElementById("energy");
 const pigmentText = document.getElementById("pigment");
@@ -41,19 +26,20 @@ const timerText = document.getElementById("timer");
 const energyBar = document.getElementById("energyBar");
 const thermopileStatus = document.getElementById("thermopileStatus");
 
-// =====================================================
+// ============================================
 // GAME STATE
-// =====================================================
+// ============================================
 
 let gameRunning = false;
 let gamePaused = false;
 let gameOver = false;
 
 let currentLevel = 1;
-
 let level1Completed = false;
 let level2Completed = false;
-let level2Unlocked = false;
+
+let level2Unlocked =
+    localStorage.getItem("chameleonLevel2Unlocked") === "true";
 
 let health = 100;
 let energy = 0;
@@ -63,56 +49,46 @@ let timer = 120;
 let jungleTime = 0;
 let lastTime = 0;
 let animationFrame = null;
-
 let damageCooldown = 0;
 let gameOverReason = "";
 
-try {
-    level2Unlocked =
-        localStorage.getItem("chameleonLevel2Unlocked") === "true";
-} catch (error) {
-    level2Unlocked = false;
-}
+let particles = [];
 
-// =====================================================
+// ============================================
 // PLAYER
-// =====================================================
+// ============================================
 
 const player = {
     x: 50,
     y: 345,
     width: 55,
     height: 45,
-
     speed: 220,
     color: "#65d64b",
-
     facing: 1,
     animationTime: 0,
-
     velocityY: 0,
     gravity: 900,
     jumpPower: -420,
-
     onGround: false
 };
 
-// =====================================================
-// PIGMENTS
-// =====================================================
+// ============================================
+// PIGMENT SYSTEM
+// ============================================
 
 const pigments = [
-    { name: "GREEN", color: "#65d64b" },
-    { name: "RED", color: "#ed5353" },
-    { name: "BLUE", color: "#4c9be8" },
-    { name: "YELLOW", color: "#f5d44b" }
+    { name: "GREEN", color: "#65d64b", key: "1" },
+    { name: "RED", color: "#ed5353", key: "2" },
+    { name: "BLUE", color: "#4c9be8", key: "3" },
+    { name: "YELLOW", color: "#f5d44b", key: "4" }
 ];
 
 let currentPigment = 0;
 
-// =====================================================
-// LEVEL 1 PLATFORMS
-// =====================================================
+// ============================================
+// PLATFORM SYSTEM
+// ============================================
 
 const level1Platforms = [
     { x: 100, y: 330, w: 130, h: 20 },
@@ -121,33 +97,619 @@ const level1Platforms = [
     { x: 720, y: 280, w: 120, h: 20 }
 ];
 
-// =====================================================
-// LEVEL 2 PLATFORMS
-// =====================================================
-
 const level2Platforms = [
-
-    // Upper lane
     { x: 170, y: 245, w: 120, h: 20 },
     { x: 360, y: 245, w: 120, h: 20 },
     { x: 550, y: 245, w: 120, h: 20 },
-
-    // Exit platform
     { x: 700, y: 320, w: 140, h: 20 }
-
 ];
 
-function getActivePlatforms() {
-
-    return currentLevel === 2
-        ? level2Platforms
-        : level1Platforms;
-
+function getPlatforms() {
+    return currentLevel === 1
+        ? level1Platforms
+        : level2Platforms;
 }
 
-// =====================================================
-// HAZARDS
-// =====================================================
+// ============================================
+// UNSTABLE FLOOR SYSTEM - PHASE 16
+// ============================================
+
+const unstableTileSettings = {
+    crumbleTime: 2,
+    warningTime: 0.8
+};
+
+let unstableTiles = [];
+
+function resetUnstableTiles() {
+
+    if (currentLevel !== 2) {
+        unstableTiles = [];
+        return;
+    }
+
+    unstableTiles = [
+        {
+            x: 80, y: 390,
+            width: 120, height: 18,
+            timer: 0,
+            triggered: false,
+            collapsed: false
+        },
+        {
+            x: 250, y: 390,
+            width: 110, height: 18,
+            timer: 0,
+            triggered: false,
+            collapsed: false
+        },
+        {
+            x: 420, y: 390,
+            width: 110, height: 18,
+            timer: 0,
+            triggered: false,
+            collapsed: false
+        },
+        {
+            x: 590, y: 390,
+            width: 100, height: 18,
+            timer: 0,
+            triggered: false,
+            collapsed: false
+        },
+        {
+            x: 720, y: 390,
+            width: 120, height: 18,
+            timer: 0,
+            triggered: false,
+            collapsed: false
+        }
+    ];
+}
+
+function updateUnstableTiles(deltaTime) {
+
+    if (currentLevel !== 2) return;
+
+    unstableTiles.forEach(tile => {
+
+        if (tile.collapsed) return;
+
+        const standingOnTile =
+            player.x + player.width > tile.x &&
+            player.x < tile.x + tile.width &&
+            Math.abs(player.y + player.height - tile.y) < 4 &&
+            player.velocityY === 0;
+
+        if (standingOnTile && !tile.triggered) {
+            tile.triggered = true;
+            tile.timer = unstableTileSettings.crumbleTime;
+        }
+
+        // Once triggered, countdown continues even if player jumps away.
+        if (tile.triggered) {
+
+            tile.timer -= deltaTime;
+
+            if (tile.timer <= 0) {
+
+                tile.timer = 0;
+                tile.collapsed = true;
+
+                createParticles(
+                    tile.x + tile.width / 2,
+                    tile.y,
+                    "#a87943",
+                    12
+                );
+            }
+        }
+    });
+}
+
+function drawUnstableTiles() {
+
+    if (currentLevel !== 2) return;
+
+    unstableTiles.forEach(tile => {
+
+        if (tile.collapsed) return;
+
+        ctx.fillStyle = tile.triggered
+            ? "#95643b"
+            : "#75452c";
+
+        ctx.fillRect(
+            tile.x,
+            tile.y,
+            tile.width,
+            tile.height
+        );
+
+        ctx.fillStyle = "#55a83e";
+
+        ctx.fillRect(
+            tile.x,
+            tile.y,
+            tile.width,
+            5
+        );
+
+        ctx.strokeStyle = "#d4a06a";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(tile.x + 10, tile.y + 8);
+        ctx.lineTo(tile.x + 25, tile.y + 14);
+        ctx.lineTo(tile.x + 38, tile.y + 7);
+        ctx.stroke();
+
+        if (tile.triggered) {
+
+            ctx.fillStyle =
+                tile.timer < unstableTileSettings.warningTime
+                    ? "#ff3333"
+                    : "#ffcf52";
+
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                tile.timer.toFixed(1),
+                tile.x + tile.width / 2,
+                tile.y - 9
+            );
+        }
+    });
+
+    ctx.textAlign = "left";
+}
+
+// ============================================
+// CAMOUFLAGE PREDATOR SYSTEM - PHASE 17
+// ============================================
+
+const predatorSettings = {
+    detectionRange: 150,
+    attackRange: 48,
+    attackDamage: 15,
+    attackCooldown: 1.5
+};
+
+let predators = [];
+
+function resetPredators() {
+
+    if (currentLevel !== 2) {
+        predators = [];
+        return;
+    }
+
+    predators = [
+        {
+            x: 310,
+            y: 345,
+            width: 45,
+            height: 45,
+            revealed: false,
+            attacking: false,
+            cooldown: 0,
+            pulse: 0
+        },
+        {
+            x: 610,
+            y: 345,
+            width: 45,
+            height: 45,
+            revealed: false,
+            attacking: false,
+            cooldown: 0,
+            pulse: 1
+        },
+        {
+            x: 760,
+            y: 275,
+            width: 45,
+            height: 45,
+            revealed: false,
+            attacking: false,
+            cooldown: 0,
+            pulse: 2
+        }
+    ];
+}
+
+function updatePredators(deltaTime) {
+
+    if (currentLevel !== 2 || gameOver) return;
+
+    predators.forEach(predator => {
+
+        predator.pulse += deltaTime * 4;
+
+        if (predator.cooldown > 0) {
+            predator.cooldown -= deltaTime;
+        }
+
+        const playerCenterX =
+            player.x + player.width / 2;
+
+        const playerCenterY =
+            player.y + player.height / 2;
+
+        const predatorCenterX =
+            predator.x + predator.width / 2;
+
+        const predatorCenterY =
+            predator.y + predator.height / 2;
+
+        const dx = playerCenterX - predatorCenterX;
+        const dy = playerCenterY - predatorCenterY;
+
+        const distance = Math.sqrt(
+            dx * dx + dy * dy
+        );
+
+        predator.revealed =
+            distance < predatorSettings.detectionRange;
+
+        predator.attacking =
+            distance < predatorSettings.attackRange;
+
+        if (
+            predator.attacking &&
+            predator.cooldown <= 0 &&
+            !gameOver
+        ) {
+
+            health -= predatorSettings.attackDamage;
+
+            predator.cooldown =
+                predatorSettings.attackCooldown;
+
+            createParticles(
+                playerCenterX,
+                playerCenterY,
+                "#ff3030",
+                12
+            );
+
+            if (health <= 0) {
+
+                health = 0;
+
+                triggerGameOver(
+                    "A camouflage predator caught you!"
+                );
+            }
+        }
+    });
+}
+
+function drawPredators() {
+
+    if (currentLevel !== 2) return;
+
+    predators.forEach(predator => {
+
+        const eyePulse =
+            Math.sin(predator.pulse) * 2;
+
+        // Camouflaged body becomes visible near player.
+        if (predator.revealed) {
+
+            ctx.save();
+
+            ctx.globalAlpha = 0.85;
+
+            ctx.fillStyle = "#183b20";
+
+            ctx.beginPath();
+
+            ctx.ellipse(
+                predator.x + 22,
+                predator.y + 28,
+                23,
+                17,
+                0,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.fillStyle = "#26552a";
+
+            ctx.beginPath();
+
+            ctx.arc(
+                predator.x + 22,
+                predator.y + 12,
+                16,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Glowing predator eyes remain visible.
+        ctx.save();
+
+        ctx.shadowColor = "#ff1010";
+        ctx.shadowBlur = 12 + eyePulse;
+
+        ctx.fillStyle = "#ff2020";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            predator.x + 13,
+            predator.y + 13,
+            5 + eyePulse * 0.3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.arc(
+            predator.x + 31,
+            predator.y + 13,
+            5 + eyePulse * 0.3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+
+        if (predator.attacking) {
+
+            ctx.fillStyle = "#ff4040";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                "ATTACK!",
+                predator.x + 22,
+                predator.y - 10
+            );
+        }
+    });
+
+    ctx.textAlign = "left";
+}
+
+// ============================================
+// COOLING EMBER SYSTEM
+// ============================================
+
+let embers = [];
+
+function resetEmbers() {
+
+    if (currentLevel === 1) {
+
+        embers = [
+            { x: 180, y: 350, collected: false },
+            { x: 360, y: 250, collected: false },
+            { x: 575, y: 285, collected: false },
+            { x: 770, y: 240, collected: false }
+        ];
+
+    } else {
+
+        embers = [
+            { x: 130, y: 300, collected: false },
+            { x: 230, y: 210, collected: false },
+            { x: 420, y: 210, collected: false },
+            { x: 750, y: 285, collected: false }
+        ];
+    }
+}
+
+function updateEmbers() {
+
+    embers.forEach(ember => {
+
+        if (ember.collected) return;
+
+        if (
+            player.x < ember.x + 18 &&
+            player.x + player.width > ember.x - 18 &&
+            player.y < ember.y + 18 &&
+            player.y + player.height > ember.y - 18
+        ) {
+
+            ember.collected = true;
+
+            energy = Math.min(100, energy + 25);
+            score += 100;
+
+            createParticles(
+                ember.x,
+                ember.y,
+                "#ffb52e",
+                15
+            );
+        }
+    });
+}
+
+function drawEmbers() {
+
+    embers.forEach(ember => {
+
+        if (ember.collected) return;
+
+        const glow =
+            12 + Math.sin(jungleTime * 5) * 4;
+
+        ctx.save();
+
+        ctx.shadowColor = "#ff9d24";
+        ctx.shadowBlur = glow;
+
+        ctx.fillStyle = "#ffb52e";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            ember.x,
+            ember.y,
+            9,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+// ============================================
+// DOOR SYSTEM
+// ============================================
+
+const door = {
+    x: 815,
+    y: 300,
+    width: 65,
+    height: 90,
+    requiredEnergy: 100,
+    active: false,
+    opened: false,
+    openingProgress: 0,
+    interactionRange: 100
+};
+
+function resetDoor() {
+
+    door.active = false;
+    door.opened = false;
+    door.openingProgress = 0;
+}
+
+function activateDoor() {
+
+    const dx =
+        player.x + player.width / 2 -
+        (door.x + door.width / 2);
+
+    const dy =
+        player.y + player.height / 2 -
+        (door.y + door.height / 2);
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance > door.interactionRange) return;
+
+    if (energy >= door.requiredEnergy) {
+
+        door.active = true;
+
+        if (thermopileStatus) {
+            thermopileStatus.textContent =
+                "THERMOPILE ACTIVATED!";
+        }
+
+    } else {
+
+        if (thermopileStatus) {
+            thermopileStatus.textContent =
+                "Collect more cooling embers!";
+        }
+    }
+}
+
+function updateDoor(deltaTime) {
+
+    if (!door.active || door.opened) return;
+
+    door.openingProgress += deltaTime;
+
+    if (door.openingProgress >= 1.4) {
+
+        door.opened = true;
+
+        if (thermopileStatus) {
+            thermopileStatus.textContent =
+                "DOOR OPEN! Enter the door.";
+        }
+    }
+
+    if (
+        door.opened &&
+        player.x + player.width > door.x &&
+        player.x < door.x + door.width &&
+        player.y + player.height > door.y &&
+        player.y < door.y + door.height
+    ) {
+
+        if (currentLevel === 1) {
+            finishLevelOne();
+        } else {
+            finishLevelTwo();
+        }
+    }
+}
+
+function drawDoor() {
+
+    ctx.fillStyle = door.opened
+        ? "#f5d65c"
+        : "#593b24";
+
+    ctx.fillRect(
+        door.x,
+        door.y,
+        door.width,
+        door.height
+    );
+
+    ctx.strokeStyle = "#d8b35b";
+    ctx.lineWidth = 5;
+
+    ctx.strokeRect(
+        door.x,
+        door.y,
+        door.width,
+        door.height
+    );
+
+    ctx.fillStyle = "#f5c842";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        door.x + 50,
+        door.y + 45,
+        4,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    if (!door.opened) {
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Arial";
+
+        ctx.fillText(
+            door.active ? "OPENING..." : "PRESS E",
+            door.x - 5,
+            door.y - 12
+        );
+    }
+}
+
+// ============================================
+// HAZARD SYSTEM
+// ============================================
 
 let hazards = [];
 
@@ -169,89 +731,87 @@ function resetHazards() {
             { x: 560, y: 365, width: 35, height: 25 },
             { x: 665, y: 365, width: 35, height: 25 }
         ];
+    }
+}
 
+function updateHazards(deltaTime) {
+
+    if (damageCooldown > 0) {
+        damageCooldown -= deltaTime;
     }
 
+    if (damageCooldown > 0) return;
+
+    hazards.forEach(hazard => {
+
+        if (
+            player.x < hazard.x + hazard.width &&
+            player.x + player.width > hazard.x &&
+            player.y < hazard.y + hazard.height &&
+            player.y + player.height > hazard.y
+        ) {
+
+            health -= 20;
+            damageCooldown = 1;
+
+            createParticles(
+                player.x + player.width / 2,
+                player.y + player.height / 2,
+                "#ff4444",
+                10
+            );
+
+            if (health <= 0) {
+
+                health = 0;
+                triggerGameOver("You were defeated by a jungle hazard!");
+            }
+        }
+    });
 }
 
-// =====================================================
-// COOLING EMBERS
-// =====================================================
+function drawHazards() {
 
-let embers = [];
+    hazards.forEach(hazard => {
 
-function resetEmbers() {
+        ctx.fillStyle = "#4b2720";
 
-    if (currentLevel === 1) {
+        ctx.fillRect(
+            hazard.x,
+            hazard.y,
+            hazard.width,
+            hazard.height
+        );
 
-        embers = [
-            { x: 180, y: 350, collected: false, pulse: 0 },
-            { x: 360, y: 250, collected: false, pulse: 0 },
-            { x: 575, y: 285, collected: false, pulse: 0 },
-            { x: 770, y: 240, collected: false, pulse: 0 }
-        ];
+        ctx.fillStyle = "#ed573b";
 
-    } else {
+        ctx.beginPath();
 
-        embers = [
-            { x: 130, y: 300, collected: false, pulse: 0 },
-            { x: 230, y: 210, collected: false, pulse: 0 },
-            { x: 420, y: 210, collected: false, pulse: 0 },
-            { x: 750, y: 285, collected: false, pulse: 0 }
-        ];
+        ctx.moveTo(hazard.x, hazard.y + 5);
+        ctx.lineTo(hazard.x + 17, hazard.y - 8);
+        ctx.lineTo(hazard.x + 35, hazard.y + 5);
 
-    }
-
+        ctx.fill();
+    });
 }
 
-// =====================================================
-// DOOR
-// =====================================================
+// ============================================
+// PARTICLE SYSTEM
+// ============================================
 
-let door = {};
+function createParticles(x, y, color, count) {
 
-function resetDoor() {
-
-    door = {
-        x: 815,
-        y: 300,
-        width: 65,
-        height: 90,
-
-        requiredEnergy: 100,
-
-        active: false,
-        opened: false,
-        openingProgress: 0,
-
-        interactionRange: 100
-    };
-
-}
-
-// =====================================================
-// PARTICLES
-// =====================================================
-
-let particles = [];
-
-function createParticles(x, y, color) {
-
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < count; i++) {
 
         particles.push({
             x,
             y,
-
-            vx: (Math.random() - 0.5) * 150,
-            vy: (Math.random() - 0.5) * 150,
-
-            life: 0.7,
+            vx: (Math.random() - 0.5) * 180,
+            vy: (Math.random() - 0.5) * 180,
+            life: 0.7 + Math.random() * 0.5,
             color
         });
-
     }
-
 }
 
 function updateParticles(deltaTime) {
@@ -262,18 +822,21 @@ function updateParticles(deltaTime) {
         particle.y += particle.vy * deltaTime;
 
         particle.life -= deltaTime;
-
     });
 
-    particles = particles.filter(particle => particle.life > 0);
-
+    particles = particles.filter(
+        particle => particle.life > 0
+    );
 }
 
 function drawParticles() {
 
     particles.forEach(particle => {
 
-        ctx.globalAlpha = Math.max(0, particle.life);
+        ctx.globalAlpha = Math.max(
+            0,
+            particle.life
+        );
 
         ctx.fillStyle = particle.color;
 
@@ -288,248 +851,921 @@ function drawParticles() {
         );
 
         ctx.fill();
-
     });
 
     ctx.globalAlpha = 1;
-
 }
 
-// =====================================================
-// PHASE 16 - UNSTABLE FLOOR TILE SYSTEM
-// =====================================================
+// ============================================
+// PLAYER MOVEMENT
+// ============================================
 
-const unstableTileSettings = {
-    crumbleTime: 2,
-    warningTime: 0.8
-};
+const keys = {};
 
-let unstableTiles = [];
+window.addEventListener("keydown", event => {
 
-function resetUnstableTiles() {
+    keys[event.key.toLowerCase()] = true;
 
-    if (currentLevel !== 2) {
-
-        unstableTiles = [];
-
-        return;
-
+    if (
+        [" ", "arrowup", "arrowleft", "arrowright"].includes(
+            event.key.toLowerCase()
+        )
+    ) {
+        event.preventDefault();
     }
 
-    unstableTiles = [
+    if (event.repeat) return;
 
-        {
-            x: 80,
-            y: 390,
-            width: 120,
-            height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
+    if (
+        event.key.toLowerCase() === " " ||
+        event.key.toLowerCase() === "w" ||
+        event.key.toLowerCase() === "arrowup"
+    ) {
+        jump();
+    }
 
-        {
-            x: 250,
-            y: 390,
-            width: 110,
-            height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
+    if (event.key.toLowerCase() === "e") {
+        activateDoor();
+    }
 
-        {
-            x: 420,
-            y: 390,
-            width: 110,
-            height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
+    if (event.key.toLowerCase() === "q") {
+        cyclePigment();
+    }
 
-        {
-            x: 590,
-            y: 390,
-            width: 100,
-            height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
+    if (["1", "2", "3", "4"].includes(event.key)) {
+        changePigment(Number(event.key) - 1);
+    }
 
-        {
-            x: 720,
-            y: 390,
-            width: 120,
-            height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        }
+    if (event.key.toLowerCase() === "p") {
+        togglePause();
+    }
+});
 
-    ];
+window.addEventListener("keyup", event => {
+    keys[event.key.toLowerCase()] = false;
+});
 
+function jump() {
+
+    if (!gameRunning || gamePaused || gameOver) return;
+
+    if (player.onGround) {
+
+        player.velocityY = player.jumpPower;
+        player.onGround = false;
+    }
 }
 
-// =====================================================
-// UNSTABLE TILE UPDATE
-// =====================================================
+function updatePlayer(deltaTime) {
 
-function updateUnstableTiles(deltaTime) {
+    if (gamePaused || gameOver) return;
 
-    if (currentLevel !== 2) return;
+    let movement = 0;
 
-    unstableTiles.forEach(tile => {
+    if (keys["a"] || keys["arrowleft"]) {
+        movement -= 1;
+    }
 
-        if (tile.collapsed) return;
+    if (keys["d"] || keys["arrowright"]) {
+        movement += 1;
+    }
 
-        const playerBottom = player.y + player.height;
+    player.x += movement * player.speed * deltaTime;
 
-        const overlapsX =
-            player.x + player.width > tile.x &&
-            player.x < tile.x + tile.width;
+    if (movement !== 0) {
+        player.facing = movement;
+        player.animationTime += deltaTime;
+    }
 
-        const standingOnTile =
-            overlapsX &&
-            Math.abs(playerBottom - tile.y) < 3 &&
-            player.velocityY === 0;
+    player.x = Math.max(
+        0,
+        Math.min(canvas.width - player.width, player.x)
+    );
 
-        if (standingOnTile) {
+    const previousBottom =
+        player.y + player.height;
 
-            if (!tile.triggered) {
+    player.velocityY += player.gravity * deltaTime;
+    player.y += player.velocityY * deltaTime;
 
-                tile.triggered = true;
+    player.onGround = false;
 
-                tile.timer = unstableTileSettings.crumbleTime;
+    // Solid platform collision.
+    getPlatforms().forEach(platform => {
 
-            }
+        const currentBottom =
+            player.y + player.height;
 
-            tile.timer -= deltaTime;
+        if (
+            player.x + player.width > platform.x &&
+            player.x < platform.x + platform.w &&
+            previousBottom <= platform.y + 8 &&
+            currentBottom >= platform.y &&
+            player.velocityY >= 0
+        ) {
 
-            if (tile.timer <= 0) {
-
-                tile.timer = 0;
-
-                tile.collapsed = true;
-
-                player.onGround = false;
-
-                player.velocityY = 50;
-
-                createParticles(
-                    tile.x + tile.width / 2,
-                    tile.y,
-                    "#b98b55"
-                );
-
-            }
-
+            player.y = platform.y - player.height;
+            player.velocityY = 0;
+            player.onGround = true;
         }
-
     });
 
+    // Level 1 solid ground.
+    if (currentLevel === 1) {
+
+        if (player.y + player.height >= 390) {
+
+            player.y = 390 - player.height;
+            player.velocityY = 0;
+            player.onGround = true;
+        }
+    }
+
+    // Level 2 unstable floor collision.
+    if (currentLevel === 2) {
+
+        unstableTiles.forEach(tile => {
+
+            if (tile.collapsed) return;
+
+            if (
+                player.x + player.width > tile.x &&
+                player.x < tile.x + tile.width &&
+                previousBottom <= tile.y + 8 &&
+                player.y + player.height >= tile.y &&
+                player.velocityY >= 0
+            ) {
+
+                player.y = tile.y - player.height;
+                player.velocityY = 0;
+                player.onGround = true;
+            }
+        });
+    }
+
+    // Falling outside the level.
+    if (player.y > canvas.height + 60) {
+
+        triggerGameOver("You fell into the jungle abyss!");
+    }
 }
 
-// =====================================================
-// DRAW UNSTABLE TILES
-// =====================================================
+// ============================================
+// PIGMENT CONTROLS
+// ============================================
 
-function drawUnstableTiles() {
+function changePigment(index) {
 
-    if (currentLevel !== 2) return;
+    currentPigment = index;
+    player.color = pigments[index].color;
 
-    unstableTiles.forEach(tile => {
+    if (pigmentText) {
+        pigmentText.textContent =
+            pigments[index].name;
+    }
+}
 
-        if (tile.collapsed) return;
+function cyclePigment() {
 
-        // Tile base
-        ctx.fillStyle = "#805532";
+    currentPigment =
+        (currentPigment + 1) % pigments.length;
 
-        ctx.fillRect(
-            tile.x,
-            tile.y,
-            tile.width,
-            tile.height
-        );
+    changePigment(currentPigment);
+}
 
-        // Grass surface
-        ctx.fillStyle = "#72bd47";
+// ============================================
+// LEVEL PROGRESS
+// ============================================
 
-        ctx.fillRect(
-            tile.x,
-            tile.y,
-            tile.width,
-            5
-        );
+function saveLevelProgress() {
 
-        // Wood texture
-        ctx.strokeStyle = "#4b3020";
-        ctx.lineWidth = 2;
+    level2Unlocked = true;
+
+    localStorage.setItem(
+        "chameleonLevel2Unlocked",
+        "true"
+    );
+
+    updateLevelButtons();
+}
+
+function finishLevelOne() {
+
+    if (gameOver) return;
+
+    level1Completed = true;
+
+    gamePaused = true;
+
+    saveLevelProgress();
+
+    drawLevelCompleteScreen(
+        "LEVEL 1 COMPLETED!",
+        "Level 2 is now unlocked."
+    );
+}
+
+function finishLevelTwo() {
+
+    if (gameOver) return;
+
+    level2Completed = true;
+
+    gamePaused = true;
+
+    drawLevelCompleteScreen(
+        "GAME COMPLETED!",
+        "You mastered the Chameleon Thermopile!"
+    );
+}
+
+// ============================================
+// GAME OVER
+// ============================================
+
+function triggerGameOver(reason) {
+
+    if (gameOver) return;
+
+    gameOver = true;
+    gameRunning = false;
+    gameOverReason = reason;
+
+    drawGameOverScreen();
+}
+
+function drawGameOverScreen() {
+
+    ctx.fillStyle = "rgba(0,0,0,0.78)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#ff5555";
+    ctx.font = "bold 38px Arial";
+
+    ctx.fillText(
+        "GAME OVER",
+        canvas.width / 2,
+        200
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "18px Arial";
+
+    ctx.fillText(
+        gameOverReason,
+        canvas.width / 2,
+        245
+    );
+
+    ctx.fillText(
+        "Press RESTART to try again",
+        canvas.width / 2,
+        290
+    );
+
+    ctx.textAlign = "left";
+}
+
+function drawLevelCompleteScreen(title, message) {
+
+    ctx.fillStyle = "rgba(0,0,0,0.75)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#ffe16b";
+    ctx.font = "bold 36px Arial";
+
+    ctx.fillText(
+        title,
+        canvas.width / 2,
+        210
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "19px Arial";
+
+    ctx.fillText(
+        message,
+        canvas.width / 2,
+        255
+    );
+
+    ctx.fillText(
+        "Use the menu to continue.",
+        canvas.width / 2,
+        300
+    );
+
+    ctx.textAlign = "left";
+}
+
+// ============================================
+// TIMER
+// ============================================
+
+function updateGameTimer(deltaTime) {
+
+    if (!gameRunning || gamePaused || gameOver) return;
+
+    timer -= deltaTime;
+
+    if (timer <= 0) {
+
+        timer = 0;
+        triggerGameOver("Time is over!");
+    }
+}
+
+// ============================================
+// ENVIRONMENT
+// ============================================
+
+function drawJungleEnvironment() {
+
+    if (currentLevel === 1) {
+        drawLevelOneEnvironment();
+    } else {
+        drawLevelTwoEnvironment();
+    }
+
+    drawPlatforms();
+    drawGlowingPlants();
+    drawDecorations();
+}
+
+function drawLevelOneEnvironment() {
+
+    drawSky();
+
+    ctx.fillStyle = "#285a32";
+    ctx.fillRect(0, 280, 900, 220);
+
+    ctx.fillStyle = "#356f35";
+    ctx.fillRect(0, 390, 900, 110);
+
+    drawMountains();
+    drawBackgroundTrees();
+    drawVines();
+    drawGround();
+}
+
+function drawLevelTwoEnvironment() {
+
+    drawSky();
+
+    ctx.fillStyle = "#173c2a";
+    ctx.fillRect(0, 250, 900, 250);
+
+    drawMountains();
+    drawBackgroundTrees();
+    drawVines();
+
+    // Lower lane background behind unstable tiles.
+    ctx.fillStyle = "#10271d";
+    ctx.fillRect(0, 408, 900, 92);
+
+    ctx.fillStyle = "#285b32";
+    ctx.fillRect(0, 485, 900, 15);
+}
+
+function drawSky() {
+
+    const gradient = ctx.createLinearGradient(
+        0, 0, 0, 500
+    );
+
+    gradient.addColorStop(0, "#173d58");
+    gradient.addColorStop(0.6, "#4a9368");
+    gradient.addColorStop(1, "#173b2b");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 900, 500);
+}
+
+function drawMountains() {
+
+    ctx.fillStyle = "#28543c";
+
+    ctx.beginPath();
+
+    ctx.moveTo(0, 300);
+    ctx.lineTo(130, 110);
+    ctx.lineTo(260, 300);
+    ctx.lineTo(400, 130);
+    ctx.lineTo(560, 300);
+    ctx.lineTo(720, 120);
+    ctx.lineTo(900, 300);
+    ctx.closePath();
+
+    ctx.fill();
+}
+
+function drawBackgroundTrees() {
+
+    for (let x = 30; x < 900; x += 120) {
+
+        ctx.fillStyle = "#173a28";
+
+        ctx.fillRect(x, 180, 18, 220);
+
+        ctx.fillStyle = "#276c38";
 
         ctx.beginPath();
 
-        ctx.moveTo(
-            tile.x + 10,
-            tile.y + 10
-        );
+        ctx.arc(x + 9, 180, 45, 0, Math.PI * 2);
 
-        ctx.lineTo(
-            tile.x + tile.width - 10,
-            tile.y + 10
+        ctx.fill();
+    }
+}
+
+function drawVines() {
+
+    ctx.strokeStyle = "#1c6b35";
+    ctx.lineWidth = 7;
+
+    for (let x = 70; x < 900; x += 150) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(x, 0);
+        ctx.quadraticCurveTo(
+            x + 45,
+            110,
+            x - 5,
+            230
         );
 
         ctx.stroke();
-
-        // Warning cracks
-        if (tile.triggered) {
-
-            ctx.strokeStyle =
-                tile.timer < unstableTileSettings.warningTime
-                    ? "#ff3939"
-                    : "#ffe26b";
-
-            ctx.lineWidth = 3;
-
-            ctx.beginPath();
-
-            ctx.moveTo(
-                tile.x + tile.width / 2,
-                tile.y + 4
-            );
-
-            ctx.lineTo(
-                tile.x + tile.width / 2 - 8,
-                tile.y + 10
-            );
-
-            ctx.lineTo(
-                tile.x + tile.width / 2 + 4,
-                tile.y + 15
-            );
-
-            ctx.stroke();
-
-            // Countdown
-            ctx.fillStyle = "#ffffff";
-
-            ctx.font = "bold 12px Arial";
-
-            ctx.fillText(
-                tile.timer.toFixed(1),
-                tile.x + tile.width / 2 - 10,
-                tile.y - 8
-            );
-
-        }
-
-    });
-
+    }
 }
 
-// =====================================================
+function drawGround() {
+
+    ctx.fillStyle = "#3e7935";
+    ctx.fillRect(0, 390, 900, 110);
+
+    ctx.fillStyle = "#73b94a";
+    ctx.fillRect(0, 390, 900, 9);
+}
+
+function drawPlatforms() {
+
+    getPlatforms().forEach(platform => {
+
+        ctx.fillStyle = "#71482b";
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.w,
+            platform.h
+        );
+
+        ctx.fillStyle = "#63a744";
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.w,
+            6
+        );
+    });
+}
+
+function drawGlowingPlants() {
+
+    for (let x = 50; x < 900; x += 110) {
+
+        ctx.fillStyle = "#50c95b";
+
+        ctx.shadowColor = "#4eff80";
+        ctx.shadowBlur = 12;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            375,
+            4,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+    }
+}
+
+function drawDecorations() {
+
+    for (let i = 0; i < 12; i++) {
+
+        const x = (i * 83 + 35) % 900;
+        const y = 40 + (i * 37) % 170;
+
+        ctx.fillStyle = "rgba(180,255,130,0.55)";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            y,
+            2 + Math.sin(jungleTime + i) * 1.2,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+}
+
+// ============================================
+// PLAYER DRAWING
+// ============================================
+
+function drawPlayer() {
+
+    ctx.save();
+
+    if (damageCooldown > 0) {
+        ctx.globalAlpha =
+            Math.floor(damageCooldown * 10) % 2 === 0
+                ? 0.45
+                : 1;
+    }
+
+    // Tail.
+    ctx.fillStyle = player.color;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        player.x + (player.facing === 1 ? 4 : 51),
+        player.y + 32,
+        15,
+        8,
+        player.facing,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Body.
+    ctx.fillStyle = player.color;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        player.x + 27,
+        player.y + 28,
+        25,
+        15,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Head.
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + 40,
+        player.y + 12,
+        15,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Eye.
+    ctx.fillStyle = "#ffffff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + 44,
+        player.y + 9,
+        5,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    ctx.fillStyle = "#111111";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + 45,
+        player.y + 9,
+        2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Legs.
+    ctx.strokeStyle = player.color;
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+
+    ctx.moveTo(player.x + 15, player.y + 35);
+    ctx.lineTo(player.x + 10, player.y + 43);
+
+    ctx.moveTo(player.x + 35, player.y + 35);
+    ctx.lineTo(player.x + 40, player.y + 43);
+
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// ============================================
+// COMPLETE GAME DRAWING
+// ============================================
+
+function drawGame() {
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    drawJungleEnvironment();
+
+    drawUnstableTiles();
+
+    drawEmbers();
+
+    drawHazards();
+
+    drawPredators();
+
+    drawDoor();
+
+    drawPlayer();
+
+    drawParticles();
+
+    // Level instructions.
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px Arial";
+
+    if (currentLevel === 1) {
+
+        ctx.fillText(
+            "LEVEL 1 - CHROMATIC JUNGLE",
+            20,
+            28
+        );
+
+        ctx.font = "13px Arial";
+
+        ctx.fillText(
+            "Collect embers and activate the auxiliary door.",
+            20,
+            49
+        );
+
+    } else {
+
+        ctx.fillText(
+            "LEVEL 2 - SPLIT-LANE JUNGLE",
+            20,
+            28
+        );
+
+        ctx.font = "13px Arial";
+
+        ctx.fillText(
+            "Avoid hidden predators and collapsing floors!",
+            20,
+            49
+        );
+    }
+}
+
+// ============================================
+// HUD
+// ============================================
+
+function updateHUD() {
+
+    if (levelName) {
+        levelName.textContent =
+            "LEVEL " + currentLevel;
+    }
+
+    if (healthText) {
+        healthText.textContent =
+            Math.max(0, health) + "%";
+    }
+
+    if (energyText) {
+        energyText.textContent =
+            energy + "%";
+    }
+
+    if (pigmentText) {
+        pigmentText.textContent =
+            pigments[currentPigment].name;
+    }
+
+    if (timerText) {
+        timerText.textContent =
+            Math.ceil(timer) + "s";
+    }
+
+    if (energyBar) {
+        energyBar.style.width = energy + "%";
+    }
+}
+
+// ============================================
+// GAME LOOP
+// ============================================
+
+function gameLoop(timestamp) {
+
+    if (!gameRunning) return;
+
+    if (!lastTime) {
+        lastTime = timestamp;
+    }
+
+    const deltaTime = Math.min(
+        (timestamp - lastTime) / 1000,
+        0.05
+    );
+
+    lastTime = timestamp;
+
+    jungleTime += deltaTime;
+
+    if (!gamePaused && !gameOver) {
+
+        updatePlayer(deltaTime);
+
+        updateUnstableTiles(deltaTime);
+
+        updateEmbers();
+
+        updateHazards(deltaTime);
+
+        updatePredators(deltaTime);
+
+        updateDoor(deltaTime);
+
+        updateParticles(deltaTime);
+
+        updateGameTimer(deltaTime);
+    }
+
+    drawGame();
+
+    updateHUD();
+
+    if (gamePaused && !gameOver) {
+        drawPauseScreen();
+    }
+
+    if (gameOver) {
+        drawGameOverScreen();
+    }
+
+    animationFrame =
+        requestAnimationFrame(gameLoop);
+}
+
+function drawPauseScreen() {
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 38px Arial";
+
+    ctx.fillText(
+        "GAME PAUSED",
+        canvas.width / 2,
+        240
+    );
+
+    ctx.font = "18px Arial";
+
+    ctx.fillText(
+        "Press P or Resume to continue",
+        canvas.width / 2,
+        280
+    );
+
+    ctx.textAlign = "left";
+}
+
+// ============================================
+// START LEVEL
+// ============================================
+
+function startLevel(level) {
+
+    if (level === 2 && !level2Unlocked) {
+        alert("Complete Level 1 first!");
+        return;
+    }
+
+    currentLevel = level;
+
+    gameRunning = true;
+    gamePaused = false;
+    gameOver = false;
+
+    health = 100;
+    energy = 0;
+    score = 0;
+
+    timer = level === 1 ? 120 : 90;
+
+    damageCooldown = 0;
+
+    player.x = 50;
+    player.y = 345;
+    player.velocityY = 0;
+    player.onGround = false;
+    player.color = pigments[currentPigment].color;
+
+    particles = [];
+
+    resetEmbers();
+    resetHazards();
+    resetDoor();
+    resetUnstableTiles();
+    resetPredators();
+
+    lastTime = 0;
+
+    if (levelName) {
+        levelName.textContent = "LEVEL " + level;
+    }
+
+    showPanel(gameScreen);
+
+    if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+    }
+
+    animationFrame =
+        requestAnimationFrame(gameLoop);
+
+    updateHUD();
+}
+
+// ============================================
+// RESTART
+// ============================================
+
+function restartGame() {
+
+    startLevel(currentLevel);
+}
+
+// ============================================
+// PAUSE
+// ============================================
+
+function togglePause() {
+
+    if (!gameRunning || gameOver) return;
+
+    gamePaused = !gamePaused;
+
+    const pauseBtn =
+        document.getElementById("pauseBtn");
+
+    if (pauseBtn) {
+
+        pauseBtn.textContent =
+            gamePaused ? "RESUME" : "PAUSE";
+    }
+}
+
+// ============================================
 // PANEL MANAGEMENT
-// =====================================================
+// ============================================
 
 function showPanel(panel) {
 
@@ -544,13 +1780,11 @@ function showPanel(panel) {
         if (element) {
             element.style.display = "none";
         }
-
     });
 
     if (panel) {
-        panel.style.display = "flex";
+        panel.style.display = "block";
     }
-
 }
 
 function showMainMenu() {
@@ -558,1725 +1792,111 @@ function showMainMenu() {
     gameRunning = false;
     gamePaused = false;
 
-    if (animationFrame !== null) {
-
+    if (animationFrame) {
         cancelAnimationFrame(animationFrame);
-
-        animationFrame = null;
-
     }
 
     showPanel(mainMenu);
-
 }
 
 function openLevelPanel() {
 
     updateLevelButtons();
-
     showPanel(levelPanel);
-
 }
 
 function openInstructions() {
 
     showPanel(instructionsPanel);
-
 }
 
-// =====================================================
-// LEVEL UNLOCK SYSTEM
-// =====================================================
-
-function saveLevelProgress() {
-
-    level2Unlocked = true;
-
-    try {
-
-        localStorage.setItem(
-            "chameleonLevel2Unlocked",
-            "true"
-        );
-
-    } catch (error) {
-
-        console.log("Progress could not be saved.");
-
-    }
-
-    updateLevelButtons();
-
-}
+// ============================================
+// LEVEL BUTTONS
+// ============================================
 
 function updateLevelButtons() {
 
-    if (!level1Btn || !level2Btn) return;
+    const level1Btn =
+        document.getElementById("level1Btn");
 
-    level1Btn.disabled = false;
+    const level2Btn =
+        document.getElementById("level2Btn");
 
-    level2Btn.disabled = !level2Unlocked;
-
-    if (level2Unlocked) {
-
-        level2Btn.textContent = "LEVEL 2 - UNLOCKED";
-
-    } else {
-
-        level2Btn.textContent = "LEVEL 2 - LOCKED 🔒";
-
+    if (level1Btn) {
+        level1Btn.disabled = false;
+        level1Btn.textContent = "LEVEL 1 - PLAY";
     }
 
+    if (level2Btn) {
+
+        level2Btn.disabled = !level2Unlocked;
+
+        level2Btn.textContent = level2Unlocked
+            ? "LEVEL 2 - PLAY"
+            : "LEVEL 2 - LOCKED";
+    }
 }
 
-// =====================================================
-// START LEVEL
-// =====================================================
-
-function startLevel(level) {
-
-    if (level === 2 && !level2Unlocked) {
-
-        alert("Complete Level 1 first to unlock Level 2!");
-
-        return;
-
-    }
-
-    currentLevel = level;
-
-    gameRunning = true;
-    gamePaused = false;
-    gameOver = false;
-
-    health = 100;
-    energy = 0;
-    score = 0;
-
-    timer = currentLevel === 1 ? 120 : 90;
-
-    jungleTime = 0;
-    damageCooldown = 0;
-
-    currentPigment = 0;
-
-    player.x = 50;
-    player.y = 345;
-
-    player.velocityY = 0;
-    player.onGround = false;
-    player.facing = 1;
-
-    player.color = pigments[0].color;
-
-    resetEmbers();
-    resetHazards();
-    resetDoor();
-    resetUnstableTiles();
-
-    particles = [];
-
-    if (levelNameText) {
-
-        levelNameText.textContent =
-            currentLevel === 1
-                ? "LEVEL 1 - CHROMATIC JUNGLE"
-                : "LEVEL 2 - SPLIT-LANE JUNGLE";
-
-    }
-
-    if (thermopileStatus) {
-
-        thermopileStatus.textContent =
-            "Collect cooling embers!";
-
-    }
-
-    if (pauseBtn) {
-        pauseBtn.textContent = "PAUSE";
-    }
-
-    showPanel(gameScreen);
-
-    updateHUD();
-
-    lastTime = performance.now();
-
-    if (animationFrame !== null) {
-
-        cancelAnimationFrame(animationFrame);
-
-    }
-
-    animationFrame = requestAnimationFrame(gameLoop);
-
-}
-
-// =====================================================
-// RESTART
-// =====================================================
-
-function restartGame() {
-
-    startLevel(currentLevel);
-
-}
-
-// =====================================================
-// PAUSE
-// =====================================================
-
-function togglePause() {
-
-    if (!gameRunning || gameOver) return;
-
-    gamePaused = !gamePaused;
-
-    if (pauseBtn) {
-
-        pauseBtn.textContent =
-            gamePaused ? "RESUME" : "PAUSE";
-
-    }
-
-    if (!gamePaused) {
-
-        lastTime = performance.now();
-
-        animationFrame = requestAnimationFrame(gameLoop);
-
-    }
-
-}
-
-// =====================================================
-// KEYBOARD INPUT
-// =====================================================
-
-const keys = {};
-
-document.addEventListener("keydown", event => {
-
-    const key = event.key.toLowerCase();
-
-    keys[key] = true;
-
-    if (
-        [" ", "arrowup", "arrowleft", "arrowright"].includes(key)
-    ) {
-
-        event.preventDefault();
-
-    }
-
-    if (
-        event.code === "Space" &&
-        !event.repeat &&
-        gameRunning &&
-        !gamePaused
-    ) {
-
-        jump();
-
-    }
-
-    if (
-        key === "e" &&
-        !event.repeat &&
-        gameRunning &&
-        !gamePaused
-    ) {
-
-        activateDoor();
-
-    }
-
-    if (
-        ["1", "2", "3", "4"].includes(key) &&
-        gameRunning &&
-        !gamePaused
-    ) {
-
-        changePigment(Number(key) - 1);
-
-    }
-
-    if (
-        key === "q" &&
-        gameRunning &&
-        !gamePaused
-    ) {
-
-        cyclePigment();
-
-    }
-
-});
-
-document.addEventListener("keyup", event => {
-
-    keys[event.key.toLowerCase()] = false;
-
-});
-
-// =====================================================
-// PLAYER MOVEMENT AND COLLISION
-// =====================================================
-
-function updatePlayer(deltaTime) {
-
-    if (!gameRunning || gamePaused || gameOver) return;
-
-    let movement = 0;
-
-    if (keys["a"] || keys["arrowleft"]) {
-        movement = -1;
-    }
-
-    if (keys["d"] || keys["arrowright"]) {
-        movement = 1;
-    }
-
-    player.x += movement * player.speed * deltaTime;
-
-    if (movement !== 0) {
-
-        player.facing = movement;
-
-        player.animationTime += deltaTime;
-
-    }
-
-    player.x = Math.max(
-        0,
-        Math.min(
-            canvas.width - player.width,
-            player.x
-        )
-    );
-
-    // Gravity
-    player.velocityY += player.gravity * deltaTime;
-
-    const previousBottom = player.y + player.height;
-
-    player.y += player.velocityY * deltaTime;
-
-    player.onGround = false;
-
-    // Normal platforms
-    for (const platform of getActivePlatforms()) {
-
-        const currentBottom = player.y + player.height;
-
-        const overlapsX =
-            player.x + player.width > platform.x &&
-            player.x < platform.x + platform.w;
-
-        const crossedPlatform =
-            previousBottom <= platform.y &&
-            currentBottom >= platform.y;
-
-        if (
-            overlapsX &&
-            crossedPlatform &&
-            player.velocityY >= 0
-        ) {
-
-            player.y = platform.y - player.height;
-
-            player.velocityY = 0;
-
-            player.onGround = true;
-
-        }
-
-    }
-
-    // Level 2 unstable floor tile collision
-    if (currentLevel === 2) {
-
-        for (const tile of unstableTiles) {
-
-            if (tile.collapsed) continue;
-
-            const currentBottom = player.y + player.height;
-
-            const overlapsX =
-                player.x + player.width > tile.x &&
-                player.x < tile.x + tile.width;
-
-            const crossedTile =
-                previousBottom <= tile.y &&
-                currentBottom >= tile.y;
-
-            if (
-                overlapsX &&
-                crossedTile &&
-                player.velocityY >= 0
-            ) {
-
-                player.y = tile.y - player.height;
-
-                player.velocityY = 0;
-
-                player.onGround = true;
-
-            }
-
-        }
-
-    }
-
-    // Level 1 solid ground
-    if (currentLevel === 1) {
-
-        if (player.y + player.height >= 390) {
-
-            player.y = 390 - player.height;
-
-            player.velocityY = 0;
-
-            player.onGround = true;
-
-        }
-
-    }
-
-    // Falling out of the world
-    if (player.y > canvas.height) {
-
-        triggerGameOver("You fell out of the jungle!");
-
-    }
-
-}
-
-// =====================================================
-// JUMP
-// =====================================================
-
-function jump() {
-
-    if (!player.onGround) return;
-
-    player.velocityY = player.jumpPower;
-
-    player.onGround = false;
-
-}
-
-// =====================================================
-// PIGMENT SHIFT
-// =====================================================
-
-function changePigment(index) {
-
-    if (index < 0 || index >= pigments.length) return;
-
-    currentPigment = index;
-
-    player.color = pigments[index].color;
-
-    updateHUD();
-
-}
-
-function cyclePigment() {
-
-    currentPigment =
-        (currentPigment + 1) % pigments.length;
-
-    player.color = pigments[currentPigment].color;
-
-    updateHUD();
-
-}
-
-// =====================================================
-// EMBER COLLECTION
-// =====================================================
-
-function updateEmbers(deltaTime) {
-
-    embers.forEach(ember => {
-
-        if (ember.collected) return;
-
-        ember.pulse += deltaTime * 4;
-
-        const dx =
-            player.x + player.width / 2 - ember.x;
-
-        const dy =
-            player.y + player.height / 2 - ember.y;
-
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 38) {
-
-            ember.collected = true;
-
-            energy = Math.min(100, energy + 25);
-
-            score += 100;
-
-            createParticles(
-                ember.x,
-                ember.y,
-                "#ffdc55"
-            );
-
-        }
-
-    });
-
-}
-
-// =====================================================
-// HAZARDS
-// =====================================================
-
-function updateHazards(deltaTime) {
-
-    if (damageCooldown > 0) {
-
-        damageCooldown -= deltaTime;
-
-    }
-
-    hazards.forEach(hazard => {
-
-        const collision =
-            player.x < hazard.x + hazard.width &&
-            player.x + player.width > hazard.x &&
-            player.y < hazard.y + hazard.height &&
-            player.y + player.height > hazard.y;
-
-        if (collision && damageCooldown <= 0) {
-
-            health -= 20;
-
-            damageCooldown = 1;
-
-            createParticles(
-                player.x + player.width / 2,
-                player.y + player.height / 2,
-                "#ed5353"
-            );
-
-            if (health <= 0) {
-
-                health = 0;
-
-                triggerGameOver(
-                    "Your chameleon lost all health!"
-                );
-
-            }
-
-        }
-
-    });
-
-}
-
-function drawHazards() {
-
-    hazards.forEach(hazard => {
-
-        ctx.fillStyle = "#3d2920";
-
-        ctx.beginPath();
-
-        ctx.moveTo(
-            hazard.x,
-            hazard.y + hazard.height
-        );
-
-        ctx.lineTo(
-            hazard.x + hazard.width / 2,
-            hazard.y
-        );
-
-        ctx.lineTo(
-            hazard.x + hazard.width,
-            hazard.y + hazard.height
-        );
-
-        ctx.closePath();
-
-        ctx.fill();
-
-        ctx.fillStyle = "#ff5733";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            hazard.x + hazard.width / 2,
-            hazard.y + 12,
-            4,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    });
-
-}
-
-// =====================================================
-// DOOR ACTIVATION
-// =====================================================
-
-function activateDoor() {
-
-    const playerCenter =
-        player.x + player.width / 2;
-
-    const doorCenter =
-        door.x + door.width / 2;
-
-    const distance = Math.abs(
-        playerCenter - doorCenter
-    );
-
-    if (distance > door.interactionRange) return;
-
-    if (energy < door.requiredEnergy) {
-
-        if (thermopileStatus) {
-
-            thermopileStatus.textContent =
-                "Collect more cooling embers!";
-
-        }
-
-        return;
-
-    }
-
-    door.active = true;
-
-    if (thermopileStatus) {
-
-        thermopileStatus.textContent =
-            "Auxiliary door activated!";
-
-    }
-
-}
-
-function updateDoor(deltaTime) {
-
-    if (!door.active || door.opened) return;
-
-    door.openingProgress += deltaTime;
-
-    if (door.openingProgress >= 1.4) {
-
-        door.opened = true;
-
-        createParticles(
-            door.x + door.width / 2,
-            door.y + door.height / 2,
-            "#c6ff75"
-        );
-
-    }
-
-}
-
-function drawDoor() {
-
-    ctx.fillStyle = "#392b24";
-
-    ctx.fillRect(
-        door.x,
-        door.y,
-        door.width,
-        door.height
-    );
-
-    ctx.fillStyle = door.opened
-        ? "#b7ff72"
-        : door.active
-            ? "#f5d44b"
-            : "#8a5937";
-
-    ctx.fillRect(
-        door.x + 8,
-        door.y + 8,
-        door.width - 16,
-        door.height - 8
-    );
-
-    ctx.fillStyle = "#35251b";
-
-    ctx.fillRect(
-        door.x + 15,
-        door.y + 15,
-        door.width - 30,
-        door.height - 15
-    );
-
-    if (door.opened) {
-
-        ctx.fillStyle = "#c6ff75";
-
-        ctx.font = "bold 14px Arial";
-
-        ctx.fillText(
-            "OPEN",
-            door.x + 13,
-            door.y - 8
-        );
-
-    }
-
-    const distance = Math.abs(
-        player.x + player.width / 2 -
-        (door.x + door.width / 2)
-    );
-
-    if (distance < door.interactionRange) {
-
-        ctx.fillStyle = "#ffffff";
-
-        ctx.font = "bold 14px Arial";
-
-        ctx.fillText(
-            door.active ? "DOOR ACTIVATING" : "PRESS E",
-            door.x - 15,
-            door.y - 20
-        );
-
-    }
-
-}
-
-// =====================================================
-// LEVEL COMPLETION
-// =====================================================
-
-function finishLevelOne() {
-
-    if (level1Completed) return;
-
-    level1Completed = true;
-
-    gamePaused = true;
-
-    saveLevelProgress();
-
-    drawLevelCompleteScreen(
-        "LEVEL 1 COMPLETED!",
-        "Level 2 is now unlocked!"
-    );
-
-}
-
-function finishLevelTwo() {
-
-    if (level2Completed) return;
-
-    level2Completed = true;
-
-    gamePaused = true;
-
-    drawLevelCompleteScreen(
-        "LEVEL 2 COMPLETED!",
-        "You mastered the Chromatic Jungle!"
-    );
-
-}
-
-// =====================================================
-// TIMER
-// =====================================================
-
-function updateGameTimer(deltaTime) {
-
-    timer -= deltaTime;
-
-    if (timer <= 0) {
-
-        timer = 0;
-
-        triggerGameOver("Time is over!");
-
-    }
-
-}
-
-// =====================================================
-// GAME OVER
-// =====================================================
-
-function triggerGameOver(reason) {
-
-    if (gameOver) return;
-
-    gameOver = true;
-
-    gameRunning = false;
-
-    gameOverReason = reason;
-
-    drawGameOverScreen();
-
-}
-
-function drawGameOverScreen() {
-
-    ctx.fillStyle = "rgba(0,0,0,0.78)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.textAlign = "center";
-
-    ctx.fillStyle = "#ff5c5c";
-
-    ctx.font = "bold 42px Arial";
-
-    ctx.fillText(
-        "GAME OVER",
-        canvas.width / 2,
-        190
-    );
-
-    ctx.fillStyle = "#ffffff";
-
-    ctx.font = "20px Arial";
-
-    ctx.fillText(
-        gameOverReason,
-        canvas.width / 2,
-        240
-    );
-
-    ctx.font = "18px Arial";
-
-    ctx.fillText(
-        "Press RESTART to try again",
-        canvas.width / 2,
-        290
-    );
-
-    ctx.textAlign = "left";
-
-}
-
-// =====================================================
-// LEVEL COMPLETE SCREEN
-// =====================================================
-
-function drawLevelCompleteScreen(title, message) {
-
-    drawGame();
-
-    ctx.fillStyle = "rgba(0,0,0,0.78)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.textAlign = "center";
-
-    ctx.fillStyle = "#c6ff75";
-
-    ctx.font = "bold 38px Arial";
-
-    ctx.fillText(
-        title,
-        canvas.width / 2,
-        195
-    );
-
-    ctx.fillStyle = "#ffffff";
-
-    ctx.font = "20px Arial";
-
-    ctx.fillText(
-        message,
-        canvas.width / 2,
-        245
-    );
-
-    ctx.fillText(
-        "Score: " + score,
-        canvas.width / 2,
-        290
-    );
-
-    ctx.font = "16px Arial";
-
-    ctx.fillText(
-        "Press RESTART or EXIT",
-        canvas.width / 2,
-        335
-    );
-
-    ctx.textAlign = "left";
-
-}
-
-// =====================================================
-// BACKGROUND
-// =====================================================
-
-function drawSky() {
-
-    const gradient = ctx.createLinearGradient(
-        0, 0, 0, canvas.height
-    );
-
-    gradient.addColorStop(0, "#162f48");
-    gradient.addColorStop(0.55, "#39765d");
-    gradient.addColorStop(1, "#203e2c");
-
-    ctx.fillStyle = gradient;
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.fillStyle = "rgba(255,230,130,0.65)";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        750,
-        85,
-        42,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-}
-
-function drawMountains() {
-
-    ctx.fillStyle = "#294c3d";
-
-    ctx.beginPath();
-
-    ctx.moveTo(0, 300);
-    ctx.lineTo(150, 115);
-    ctx.lineTo(300, 300);
-    ctx.lineTo(470, 130);
-    ctx.lineTo(650, 300);
-    ctx.lineTo(800, 140);
-    ctx.lineTo(900, 300);
-
-    ctx.closePath();
-
-    ctx.fill();
-
-}
-
-function drawBackgroundTrees() {
-
-    for (let x = 20; x < 900; x += 130) {
-
-        ctx.fillStyle = "#573b29";
-
-        ctx.fillRect(
-            x,
-            180,
-            22,
-            210
-        );
-
-        ctx.fillStyle = "#205a3b";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x + 10,
-            175,
-            55,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    }
-
-}
-
-function drawVines() {
-
-    ctx.strokeStyle = "#327d42";
-
-    ctx.lineWidth = 7;
-
-    for (let x = 80; x < 900; x += 160) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(x, 0);
-
-        ctx.bezierCurveTo(
-            x + 40,
-            100,
-            x - 35,
-            180,
-            x + 20,
-            280
-        );
-
-        ctx.stroke();
-
-    }
-
-}
-
-// =====================================================
-// LEVEL 1 GROUND
-// =====================================================
-
-function drawGround() {
-
-    ctx.fillStyle = "#315c32";
-
-    ctx.fillRect(
-        0,
-        390,
-        900,
-        110
-    );
-
-    ctx.fillStyle = "#478a3c";
-
-    ctx.fillRect(
-        0,
-        390,
-        900,
-        12
-    );
-
-    ctx.fillStyle = "#6b4c2e";
-
-    for (let x = 0; x < 900; x += 60) {
-
-        ctx.fillRect(
-            x,
-            415,
-            35,
-            5
-        );
-
-    }
-
-}
-
-// =====================================================
-// LEVEL 2 ENVIRONMENT
-// =====================================================
-
-function drawLevelTwoEnvironment() {
-
-    // Ground background
-    ctx.fillStyle = "#315c32";
-
-    ctx.fillRect(
-        0,
-        390,
-        900,
-        110
-    );
-
-    // Dark openings under collapsed tiles
-    ctx.fillStyle = "#172b20";
-
-    unstableTiles.forEach(tile => {
-
-        if (tile.collapsed) {
-
-            ctx.fillRect(
-                tile.x,
-                tile.y,
-                tile.width,
-                110
-            );
-
-        }
-
-    });
-
-    // Split-lane background
-    ctx.fillStyle = "rgba(35,100,65,0.25)";
-
-    ctx.fillRect(
-        0,
-        200,
-        900,
-        170
-    );
-
-    // Lane separator
-    ctx.strokeStyle = "#8bce62";
-
-    ctx.lineWidth = 2;
-
-    ctx.setLineDash([12, 10]);
-
-    ctx.beginPath();
-
-    ctx.moveTo(0, 300);
-
-    ctx.lineTo(900, 300);
-
-    ctx.stroke();
-
-    ctx.setLineDash([]);
-
-    // Lane decorations
-    for (let x = 40; x < 900; x += 120) {
-
-        ctx.fillStyle = "#714b2b";
-
-        ctx.fillRect(
-            x,
-            370,
-            45,
-            8
-        );
-
-        ctx.fillStyle = "#9be66a";
-
-        ctx.fillRect(
-            x + 5,
-            367,
-            8,
-            4
-        );
-
-    }
-
-    // Glowing markers
-    for (let x = 120; x < 900; x += 180) {
-
-        ctx.fillStyle = "#c6ff75";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x,
-            310,
-            5,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    }
-
-    // Upper lane vines
-    ctx.strokeStyle = "#78b84f";
-
-    ctx.lineWidth = 4;
-
-    for (let x = 100; x < 900; x += 180) {
-
-        ctx.beginPath();
-
-        ctx.moveTo(x, 180);
-
-        ctx.quadraticCurveTo(
-            x + 40,
-            210,
-            x + 20,
-            245
-        );
-
-        ctx.stroke();
-
-    }
-
-}
-
-// =====================================================
-// PLATFORM DRAWING
-// =====================================================
-
-function drawPlatforms() {
-
-    for (const platform of getActivePlatforms()) {
-
-        ctx.fillStyle =
-            currentLevel === 2
-                ? "#79543a"
-                : "#68452d";
-
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.w,
-            platform.h
-        );
-
-        ctx.fillStyle = "#72bd47";
-
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.w,
-            6
-        );
-
-        ctx.fillStyle = "#a16b3d";
-
-        for (
-            let x = platform.x + 12;
-            x < platform.x + platform.w - 5;
-            x += 30
-        ) {
-
-            ctx.fillRect(
-                x,
-                platform.y + 10,
-                14,
-                3
-            );
-
-        }
-
-        if (currentLevel === 2) {
-
-            ctx.fillStyle = "#c6ff75";
-
-            ctx.fillRect(
-                platform.x + 8,
-                platform.y + 7,
-                12,
-                3
-            );
-
-            ctx.fillRect(
-                platform.x + platform.w - 22,
-                platform.y + 7,
-                12,
-                3
-            );
-
-        }
-
-    }
-
-}
-
-// =====================================================
-// GLOWING PLANTS
-// =====================================================
-
-function drawGlowingPlants() {
-
-    for (let x = 35; x < 900; x += 115) {
-
-        ctx.fillStyle = "#337f3c";
-
-        ctx.fillRect(
-            x,
-            355,
-            5,
-            35
-        );
-
-        ctx.fillStyle = "#b9ff65";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x + 2,
-            350,
-            9,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    }
-
-}
-
-// =====================================================
-// DECORATIONS
-// =====================================================
-
-function drawDecorations() {
-
-    for (let x = 90; x < 900; x += 180) {
-
-        ctx.fillStyle = "#c5ed76";
-
-        ctx.globalAlpha =
-            0.5 + Math.sin(jungleTime + x) * 0.2;
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x,
-            110 + Math.sin(jungleTime + x) * 12,
-            3,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    }
-
-    ctx.globalAlpha = 1;
-
-}
-
-// =====================================================
-// COMPLETE ENVIRONMENT
-// =====================================================
-
-function drawJungleEnvironment() {
-
-    drawSky();
-
-    drawMountains();
-
-    drawBackgroundTrees();
-
-    drawVines();
-
-    if (currentLevel === 1) {
-
-        drawGround();
-
-    } else {
-
-        drawLevelTwoEnvironment();
-
-    }
-
-    drawPlatforms();
-
-    drawGlowingPlants();
-
-    drawDecorations();
-
-}
-
-// =====================================================
-// PLAYER DRAWING
-// =====================================================
-
-function drawPlayer() {
-
-    const x = player.x;
-    const y = player.y;
-
-    const blink =
-        damageCooldown > 0 &&
-        Math.floor(damageCooldown * 10) % 2 === 0;
-
-    if (blink) return;
-
-    ctx.save();
-
-    // Body
-    ctx.fillStyle = player.color;
-
-    ctx.beginPath();
-
-    ctx.ellipse(
-        x + 27,
-        y + 26,
-        25,
-        17,
-        0,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    // Head
-    ctx.beginPath();
-
-    ctx.arc(
-        x + (player.facing === 1 ? 42 : 12),
-        y + 13,
-        15,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    // Eye
-    ctx.fillStyle = "#ffffff";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        x + (player.facing === 1 ? 47 : 7),
-        y + 9,
-        5,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.fillStyle = "#111111";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        x + (player.facing === 1 ? 49 : 5),
-        y + 9,
-        2,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    // Tail
-    ctx.strokeStyle = player.color;
-
-    ctx.lineWidth = 7;
-
-    ctx.beginPath();
-
-    ctx.moveTo(x + 8, y + 28);
-
-    ctx.quadraticCurveTo(
-        x - 15,
-        y + 10,
-        x - 5,
-        y + 4
-    );
-
-    ctx.stroke();
-
-    // Legs
-    ctx.strokeStyle = "#357b32";
-
-    ctx.lineWidth = 5;
-
-    ctx.beginPath();
-
-    ctx.moveTo(x + 14, y + 38);
-    ctx.lineTo(x + 10, y + 44);
-
-    ctx.moveTo(x + 37, y + 38);
-    ctx.lineTo(x + 41, y + 44);
-
-    ctx.stroke();
-
-    ctx.restore();
-
-}
-
-// =====================================================
-// EMBER DRAWING
-// =====================================================
-
-function drawEmbers() {
-
-    embers.forEach(ember => {
-
-        if (ember.collected) return;
-
-        const glow =
-            10 + Math.sin(ember.pulse) * 4;
-
-        ctx.shadowBlur = 18;
-
-        ctx.shadowColor = "#ffdc55";
-
-        ctx.fillStyle = "#ffdc55";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            ember.x,
-            ember.y,
-            glow,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = "#ffffff";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            ember.x,
-            ember.y,
-            5,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-    });
-
-}
-
-// =====================================================
-// DRAW GAME
-// =====================================================
-
-function drawGame() {
-
-    ctx.clearRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    drawJungleEnvironment();
-
-    // Phase 16 unstable tiles
-    drawUnstableTiles();
-
-    drawEmbers();
-
-    drawHazards();
-
-    drawDoor();
-
-    drawPlayer();
-
-    drawParticles();
-
-    ctx.fillStyle = "#ffffff";
-
-    ctx.font = "bold 16px Arial";
-
-    ctx.fillText(
-        "COLLECT 4 COOLING EMBERS",
-        20,
-        28
-    );
-
-    if (currentLevel === 2) {
-
-        ctx.fillStyle = "#c6ff75";
-
-        ctx.font = "bold 18px Arial";
-
-        ctx.fillText(
-            "LEVEL 2 - SPLIT-LANE JUNGLE",
-            590,
-            30
-        );
-
-        ctx.fillStyle = "#ffffff";
-
-        ctx.font = "14px Arial";
-
-        ctx.fillText(
-            "Watch out! Floor tiles crumble.",
-            590,
-            53
-        );
-
-    }
-
-}
-
-// =====================================================
-// HUD
-// =====================================================
-
-function updateHUD() {
-
-    if (healthText) {
-        healthText.textContent = health;
-    }
-
-    if (energyText) {
-        energyText.textContent = energy;
-    }
-
-    if (pigmentText) {
-        pigmentText.textContent =
-            pigments[currentPigment].name;
-    }
-
-    if (timerText) {
-        timerText.textContent = Math.ceil(timer);
-    }
-
-    if (energyBar) {
-        energyBar.style.width = energy + "%";
-    }
-
-    if (thermopileStatus && energy >= 100) {
-
-        thermopileStatus.textContent =
-            "Thermopile fully charged!";
-
-    }
-
-}
-
-// =====================================================
-// MAIN GAME LOOP
-// =====================================================
-
-function gameLoop(timestamp) {
-
-    if (!gameRunning || gamePaused || gameOver) {
-        return;
-    }
-
-    const deltaTime = Math.min(
-        (timestamp - lastTime) / 1000,
-        0.05
-    );
-
-    lastTime = timestamp;
-
-    jungleTime += deltaTime;
-
-    updatePlayer(deltaTime);
-
-    updateUnstableTiles(deltaTime);
-
-    updateEmbers(deltaTime);
-
-    updateHazards(deltaTime);
-
-    updateDoor(deltaTime);
-
-    updateParticles(deltaTime);
-
-    updateGameTimer(deltaTime);
-
-    if (gameOver) return;
-
-    drawGame();
-
-    updateHUD();
-
-    // Door collision
-    if (door.opened) {
-
-        const playerTouchesDoor =
-            player.x + player.width > door.x &&
-            player.x < door.x + door.width &&
-            player.y + player.height > door.y &&
-            player.y < door.y + door.height;
-
-        if (playerTouchesDoor) {
-
-            if (currentLevel === 1) {
-
-                finishLevelOne();
-
-            } else {
-
-                finishLevelTwo();
-
-            }
-
-            return;
-
-        }
-
-    }
-
-    if (!gameOver && !gamePaused) {
-
-        animationFrame = requestAnimationFrame(gameLoop);
-
-    }
-
-}
-
-// =====================================================
+// ============================================
 // BUTTON EVENTS
-// =====================================================
+// ============================================
 
-if (startBtn) {
-    startBtn.addEventListener("click", openLevelPanel);
-}
+document.getElementById("startBtn")
+    ?.addEventListener("click", () => {
+        showPanel(introPanel);
+    });
 
-if (levelBtn) {
-    levelBtn.addEventListener("click", openLevelPanel);
-}
+document.getElementById("levelBtn")
+    ?.addEventListener("click", openLevelPanel);
 
-if (instructionsBtn) {
-    instructionsBtn.addEventListener("click", openInstructions);
-}
+document.getElementById("instructionsBtn")
+    ?.addEventListener("click", openInstructions);
 
-if (levelBackBtn) {
-    levelBackBtn.addEventListener("click", showMainMenu);
-}
+document.getElementById("levelBackBtn")
+    ?.addEventListener("click", showMainMenu);
 
-if (instructionsBackBtn) {
-    instructionsBackBtn.addEventListener("click", showMainMenu);
-}
+document.getElementById("instructionsBackBtn")
+    ?.addEventListener("click", showMainMenu);
 
-if (introBackBtn) {
-    introBackBtn.addEventListener("click", openLevelPanel);
-}
+document.getElementById("introBackBtn")
+    ?.addEventListener("click", showMainMenu);
 
-if (level1Btn) {
-    level1Btn.addEventListener("click", () => startLevel(1));
-}
+document.getElementById("level1Btn")
+    ?.addEventListener("click", () => startLevel(1));
 
-if (level2Btn) {
-    level2Btn.addEventListener("click", () => startLevel(2));
-}
+document.getElementById("level2Btn")
+    ?.addEventListener("click", () => {
 
-if (playLevel1Btn) {
-    playLevel1Btn.addEventListener("click", () => startLevel(1));
-}
+        if (level2Unlocked) {
+            startLevel(2);
+        } else {
+            alert("Complete Level 1 to unlock Level 2!");
+        }
+    });
 
-if (pauseBtn) {
-    pauseBtn.addEventListener("click", togglePause);
-}
+document.getElementById("playLevel1Btn")
+    ?.addEventListener("click", () => startLevel(1));
 
-if (restartBtn) {
-    restartBtn.addEventListener("click", restartGame);
-}
+document.getElementById("pauseBtn")
+    ?.addEventListener("click", togglePause);
 
-if (exitBtn) {
-    exitBtn.addEventListener("click", showMainMenu);
-}
+document.getElementById("restartBtn")
+    ?.addEventListener("click", restartGame);
 
-// =====================================================
-// INITIALIZE
-// =====================================================
+document.getElementById("exitBtn")
+    ?.addEventListener("click", showMainMenu);
+
+// ============================================
+// INITIALIZATION
+// ============================================
 
 updateLevelButtons();
 
-showPanel(mainMenu);
+changePigment(0);
 
-console.log("Chameleon Thermopile - Phase 16 Loaded");
+showMainMenu();
+
+console.log(
+    "Chameleon Thermopile - Phase 17 loaded successfully!"
+);
+
