@@ -1,8 +1,8 @@
 
- // ============================================
- // CHAMELEON THERMOPILE
- // PHASE 10 - COOLING EMBER COLLECTION
- // ============================================
+// ============================================
+// CHAMELEON THERMOPILE
+// PHASE 11 - AUXILIARY DOOR ACTIVATION
+// ============================================
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -146,13 +146,17 @@ const player = {
     y: 345,
     width: 55,
     height: 45,
+
     speed: 220,
     color: "#65d64b",
     facing: 1,
+
     animationTime: 0,
+
     velocityY: 0,
     gravity: 900,
     jumpPower: -420,
+
     onGround: true
 };
 
@@ -197,7 +201,6 @@ function drawPigmentParticles() {
     pigmentParticles.forEach(particle => {
 
         ctx.save();
-
         ctx.globalAlpha = Math.max(0, particle.life / 0.5);
         ctx.fillStyle = particle.color;
 
@@ -210,14 +213,13 @@ function drawPigmentParticles() {
 }
 
 // ============================================
-// PHASE 10 - COOLING EMBER SYSTEM
+// COOLING EMBER SYSTEM
 // ============================================
 
 const EMBER_ENERGY = 25;
 const MAX_ENERGY = 100;
 
 let embers = [];
-
 let emberParticles = [];
 let emberMessage = "";
 let emberMessageTimer = 0;
@@ -243,13 +245,11 @@ function collectEmber(ember) {
     ember.active = false;
 
     energy = Math.min(MAX_ENERGY, energy + EMBER_ENERGY);
-
     score += 100;
 
     emberMessage = "+25 ENERGY";
     emberMessageTimer = 1.2;
 
-    // Collection particles
     for (let i = 0; i < 14; i++) {
 
         const angle = Math.random() * Math.PI * 2;
@@ -274,15 +274,10 @@ function updateEmbers(deltaTime) {
 
         if (!ember.active) continue;
 
-        const dx =
-            player.x + player.width / 2 - ember.x;
+        const dx = player.x + player.width / 2 - ember.x;
+        const dy = player.y + player.height / 2 - ember.y;
 
-        const dy =
-            player.y + player.height / 2 - ember.y;
-
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 31) {
+        if (Math.sqrt(dx * dx + dy * dy) < 31) {
             collectEmber(ember);
         }
     }
@@ -291,7 +286,6 @@ function updateEmbers(deltaTime) {
 
         particle.x += particle.vx * deltaTime;
         particle.y += particle.vy * deltaTime;
-
         particle.vy += 120 * deltaTime;
         particle.life -= deltaTime;
     });
@@ -302,10 +296,7 @@ function updateEmbers(deltaTime) {
 
     if (emberMessageTimer > 0) {
         emberMessageTimer -= deltaTime;
-
-        if (emberMessageTimer <= 0) {
-            emberMessage = "";
-        }
+        if (emberMessageTimer <= 0) emberMessage = "";
     }
 }
 
@@ -319,21 +310,17 @@ function drawEmbers() {
             1 + Math.sin(jungleTime * 4 + ember.phase) * 0.15;
 
         ctx.save();
-
         ctx.translate(ember.x, ember.y);
         ctx.scale(pulse, pulse);
 
-        // Outer glow
         ctx.shadowColor = "#ff9d36";
         ctx.shadowBlur = 25;
-
         ctx.fillStyle = "#ff9d36";
 
         ctx.beginPath();
         ctx.arc(0, 0, 12, 0, Math.PI * 2);
         ctx.fill();
 
-        // Inner ember
         ctx.shadowBlur = 10;
         ctx.fillStyle = "#fff1a0";
 
@@ -350,7 +337,6 @@ function drawEmberParticles() {
     emberParticles.forEach(particle => {
 
         ctx.save();
-
         ctx.globalAlpha = Math.max(0, particle.life / 0.7);
         ctx.fillStyle = particle.color;
 
@@ -369,11 +355,9 @@ function drawEmberMessage() {
     ctx.save();
 
     ctx.globalAlpha = Math.min(1, emberMessageTimer);
-
     ctx.fillStyle = "#fff1a0";
     ctx.font = "bold 22px Arial";
     ctx.textAlign = "center";
-
     ctx.shadowColor = "#ff9d36";
     ctx.shadowBlur = 12;
 
@@ -381,6 +365,235 @@ function drawEmberMessage() {
         emberMessage,
         player.x + player.width / 2,
         player.y - 15
+    );
+
+    ctx.restore();
+}
+
+// ============================================
+// PHASE 11 - AUXILIARY POWER DOOR
+// ============================================
+
+const door = {
+    x: 815,
+    y: 300,
+    width: 65,
+    height: 90,
+
+    requiredEnergy: 100,
+
+    active: false,
+    opened: false,
+    openingProgress: 0,
+
+    interactionRange: 100
+};
+
+let doorMessage = "";
+let doorMessageTimer = 0;
+
+function resetDoor() {
+
+    door.active = false;
+    door.opened = false;
+    door.openingProgress = 0;
+
+    doorMessage = "";
+    doorMessageTimer = 0;
+}
+
+function playerNearDoor() {
+
+    const playerCenterX = player.x + player.width / 2;
+    const playerCenterY = player.y + player.height / 2;
+
+    const doorCenterX = door.x + door.width / 2;
+    const doorCenterY = door.y + door.height / 2;
+
+    const dx = playerCenterX - doorCenterX;
+    const dy = playerCenterY - doorCenterY;
+
+    return Math.sqrt(dx * dx + dy * dy) <= door.interactionRange;
+}
+
+function activateDoor() {
+
+    if (door.opened) {
+        doorMessage = "DOOR ALREADY OPEN!";
+        doorMessageTimer = 1.5;
+        return;
+    }
+
+    if (!playerNearDoor()) {
+        doorMessage = "MOVE CLOSER TO THE DOOR!";
+        doorMessageTimer = 1.5;
+        return;
+    }
+
+    if (energy < door.requiredEnergy) {
+        doorMessage = "NOT ENOUGH ENERGY! COLLECT MORE EMBERS.";
+        doorMessageTimer = 2;
+        return;
+    }
+
+    door.active = true;
+    doorMessage = "THERMOPILE ACTIVATED!";
+    doorMessageTimer = 2;
+
+    thermopileStatus.textContent = "Auxiliary door activated!";
+}
+
+function updateDoor(deltaTime) {
+
+    if (door.active && !door.opened) {
+
+        door.openingProgress += deltaTime * 0.7;
+
+        if (door.openingProgress >= 1) {
+
+            door.openingProgress = 1;
+            door.opened = true;
+
+            doorMessage = "AUXILIARY DOOR OPEN!";
+            doorMessageTimer = 3;
+
+            thermopileStatus.textContent = "Door opened!";
+        }
+    }
+
+    if (doorMessageTimer > 0) {
+        doorMessageTimer -= deltaTime;
+
+        if (doorMessageTimer <= 0) {
+            doorMessage = "";
+        }
+    }
+}
+
+function drawDoor() {
+
+    ctx.save();
+
+    // Door frame
+    ctx.fillStyle = "#473323";
+    ctx.fillRect(
+        door.x - 7,
+        door.y - 7,
+        door.width + 14,
+        door.height + 14
+    );
+
+    // Door body
+    ctx.fillStyle = door.opened ? "#152d27" : "#78512e";
+
+    ctx.fillRect(
+        door.x,
+        door.y,
+        door.width,
+        door.height
+    );
+
+    // Animated opening panel
+    if (!door.opened) {
+
+        const visibleWidth =
+            door.width * (1 - door.openingProgress);
+
+        ctx.fillStyle = door.active ? "#d2a747" : "#8a673d";
+
+        ctx.fillRect(
+            door.x,
+            door.y,
+            visibleWidth,
+            door.height
+        );
+    }
+
+    // Door outline
+    ctx.strokeStyle = door.active ? "#fff18a" : "#c39b5a";
+    ctx.lineWidth = 3;
+
+    ctx.strokeRect(
+        door.x,
+        door.y,
+        door.width,
+        door.height
+    );
+
+    // Door energy symbol
+    ctx.fillStyle = door.active ? "#fff18a" : "#e4c77d";
+
+    ctx.font = "bold 24px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        door.opened ? "✓" : "⚡",
+        door.x + door.width / 2,
+        door.y + 48
+    );
+
+    // Door status label
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 11px Arial";
+
+    ctx.fillText(
+        door.opened ? "OPEN" : "POWER GATE",
+        door.x + door.width / 2,
+        door.y - 15
+    );
+
+    ctx.restore();
+}
+
+function drawDoorMessage() {
+
+    if (!doorMessage || doorMessageTimer <= 0) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "#fff18a";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.shadowColor = "#ffcc62";
+    ctx.shadowBlur = 10;
+
+    ctx.fillText(
+        doorMessage,
+        canvas.width / 2,
+        110
+    );
+
+    ctx.restore();
+}
+
+function drawDoorPrompt() {
+
+    if (door.opened || !playerNearDoor()) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0,0,0,0.75)";
+    ctx.fillRect(650, 410, 235, 55);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "bold 13px Arial";
+
+    ctx.fillText(
+        energy >= door.requiredEnergy
+            ? "PRESS E TO OPEN DOOR"
+            : "NEED 100 ENERGY - PRESS E",
+        767,
+        433
+    );
+
+    ctx.fillStyle = "#f5d44b";
+    ctx.font = "bold 12px Arial";
+
+    ctx.fillText(
+        "ENERGY: " + energy + "/100",
+        767,
+        452
     );
 
     ctx.restore();
@@ -479,7 +692,6 @@ function startLevel(level) {
     health = 100;
     energy = 0;
     score = 0;
-
     timer = level === 1 ? 120 : 90;
 
     player.x = 50;
@@ -495,6 +707,7 @@ function startLevel(level) {
     pigmentParticles = [];
 
     createEmbers();
+    resetDoor();
 
     Object.keys(keys).forEach(key => keys[key] = false);
 
@@ -532,6 +745,7 @@ function gameLoop(timestamp) {
         updatePlayer(deltaTime);
         updatePigmentParticles(deltaTime);
         updateEmbers(deltaTime);
+        updateDoor(deltaTime);
 
         drawGame();
     }
@@ -632,11 +846,16 @@ function drawGame() {
 
     drawJungleEnvironment();
     drawEmbers();
+    drawDoor();
     drawPlayer();
+
     drawPigmentParticles();
     drawEmberParticles();
     drawEmberMessage();
+
     drawPigmentIndicator();
+    drawDoorPrompt();
+    drawDoorMessage();
 }
 
 // ============================================
@@ -1052,12 +1271,30 @@ function updateHUD() {
     }
 
     if (thermopileStatus) {
-        thermopileStatus.textContent =
-            energy >= MAX_ENERGY
-                ? "Energy capacity reached!"
+
+        thermopileStatus.textContent = door.opened
+            ? "Auxiliary door opened!"
+            : energy >= 100
+                ? "Energy full - activate door!"
                 : "Collect cooling embers";
     }
 }
+
+// ============================================
+// PHASE 11 - INTERACTION INPUT
+// ============================================
+
+document.addEventListener("keydown", function(event) {
+
+    if (
+        event.code === "KeyE" &&
+        !event.repeat &&
+        gameRunning &&
+        !gamePaused
+    ) {
+        activateDoor();
+    }
+});
 
 // ============================================
 // PAUSE AND RESUME
@@ -1103,5 +1340,5 @@ showMainMenu();
 drawGame();
 
 // ============================================
-// END OF PHASE 10
+// END OF PHASE 11
 // ============================================
