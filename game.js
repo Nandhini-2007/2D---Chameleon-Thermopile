@@ -1,7 +1,7 @@
 
 /* ==========================================
    CHAMELEON THERMOPILE
-   PHASE 05 - CHROMATIC JUNGLE ENVIRONMENT
+   PHASE 06 - PLAYER CHARACTER CREATION
 ========================================== */
 
 const canvas = document.getElementById("gameCanvas");
@@ -32,15 +32,57 @@ let animationId = null;
 let jungleTime = 0;
 
 // ==========================================
+// PLAYER CHARACTER
+// ==========================================
+
+const player = {
+
+    x: 100,
+    y: 335,
+
+    width: 55,
+    height: 45,
+
+    speed: 180,
+
+    color: "#65d64b",
+
+    facing: 1,
+
+    eyeOffset: 0,
+
+    animationTime: 0
+
+};
+
+// ==========================================
+// PIGMENT COLORS
+// ==========================================
+
+const pigmentColors = {
+
+    GREEN: "#65d64b",
+
+    RED: "#ed5757",
+
+    BLUE: "#55b9ee",
+
+    YELLOW: "#f4d34e"
+
+};
+
+// ==========================================
 // KEYBOARD INPUT
 // ==========================================
 
 const keys = {
+
     ArrowLeft: false,
     ArrowRight: false,
     ArrowUp: false,
     ArrowDown: false,
     Space: false
+
 };
 
 // ==========================================
@@ -48,10 +90,14 @@ const keys = {
 // ==========================================
 
 const mainMenu = document.getElementById("mainMenu");
+
 const levelPanel = document.getElementById("levelPanel");
+
 const instructionsPanel =
     document.getElementById("instructionsPanel");
+
 const introPanel = document.getElementById("introPanel");
+
 const gameScreen = document.getElementById("gameScreen");
 
 // ==========================================
@@ -61,9 +107,13 @@ const gameScreen = document.getElementById("gameScreen");
 function hideAllScreens() {
 
     mainMenu.classList.add("hidden");
+
     levelPanel.classList.add("hidden");
+
     instructionsPanel.classList.add("hidden");
+
     introPanel.classList.add("hidden");
+
     gameScreen.classList.add("hidden");
 
 }
@@ -71,6 +121,7 @@ function hideAllScreens() {
 function showMainMenu() {
 
     hideAllScreens();
+
     mainMenu.classList.remove("hidden");
 
 }
@@ -83,6 +134,7 @@ document.getElementById("startBtn")
 .addEventListener("click", () => {
 
     hideAllScreens();
+
     introPanel.classList.remove("hidden");
 
 });
@@ -91,6 +143,7 @@ document.getElementById("levelBtn")
 .addEventListener("click", () => {
 
     hideAllScreens();
+
     levelPanel.classList.remove("hidden");
 
 });
@@ -99,6 +152,7 @@ document.getElementById("instructionsBtn")
 .addEventListener("click", () => {
 
     hideAllScreens();
+
     instructionsPanel.classList.remove("hidden");
 
 });
@@ -123,8 +177,11 @@ document.getElementById("level2Btn")
 .addEventListener("click", () => {
 
     if (!level2Unlocked) {
+
         alert("Complete Level 1 to unlock Level 2!");
+
         return;
+
     }
 
     startLevel(2);
@@ -135,65 +192,272 @@ document.getElementById("playLevel1Btn")
 .addEventListener("click", () => startLevel(1));
 
 // ==========================================
-// START LEVEL
+// PLAYER COLOR
 // ==========================================
 
-function startLevel(level) {
+function updatePlayerColor() {
 
-    if (level === 2 && !level2Unlocked) {
-        alert("Level 2 is locked!");
-        return;
-    }
-
-    currentLevel = level;
-
-    health = 100;
-    energy = 0;
-    timer = level === 1 ? 120 : 90;
-    pigment = "GREEN";
-
-    jungleTime = 0;
-
-    gameRunning = true;
-    gamePaused = false;
-
-    lastTime = 0;
-
-    showGameScreen();
-
-    updateHUD();
-
-    if (animationId !== null) {
-        cancelAnimationFrame(animationId);
-    }
-
-    animationId = requestAnimationFrame(gameLoop);
+    player.color = pigmentColors[pigment];
 
 }
 
 // ==========================================
-// KEYBOARD INPUT
+// DRAW PLAYER SHADOW
 // ==========================================
 
-document.addEventListener("keydown", event => {
+function drawPlayerShadow() {
 
-    if (event.code in keys) {
-        keys[event.code] = true;
-        event.preventDefault();
-    }
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
 
-});
+    ctx.beginPath();
 
-document.addEventListener("keyup", event => {
+    ctx.ellipse(
+        player.x + player.width / 2,
+        player.y + player.height + 5,
+        28,
+        7,
+        0,
+        0,
+        Math.PI * 2
+    );
 
-    if (event.code in keys) {
-        keys[event.code] = false;
-    }
+    ctx.fill();
 
-});
+}
 
 // ==========================================
-// PHASE 05 - SKY BACKGROUND
+// DRAW CHAMELEON BODY
+// ==========================================
+
+function drawPlayerBody() {
+
+    ctx.fillStyle = player.color;
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        player.x + 27,
+        player.y + 25,
+        24,
+        17,
+        0,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Body highlight
+
+    ctx.fillStyle = "rgba(255,255,255,0.2)";
+
+    ctx.beginPath();
+
+    ctx.ellipse(
+        player.x + 25,
+        player.y + 19,
+        14,
+        5,
+        -0.2,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+}
+
+// ==========================================
+// DRAW CHAMELEON HEAD
+// ==========================================
+
+function drawPlayerHead() {
+
+    const headX = player.x + 43;
+    const headY = player.y + 10;
+
+    ctx.fillStyle = player.color;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        headX,
+        headY,
+        15,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Eye outer circle
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        headX + 6,
+        headY - 5,
+        7,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Eye pupil
+
+    ctx.fillStyle = "#17251a";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        headX + 8,
+        headY - 5,
+        3,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Mouth
+
+    ctx.strokeStyle = "#28552a";
+
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        headX + 10,
+        headY + 5,
+        6,
+        0.2,
+        1.3
+    );
+
+    ctx.stroke();
+
+}
+
+// ==========================================
+// DRAW CURLED TAIL
+// ==========================================
+
+function drawPlayerTail() {
+
+    ctx.strokeStyle = player.color;
+
+    ctx.lineWidth = 8;
+
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        player.x + 8,
+        player.y + 27
+    );
+
+    ctx.bezierCurveTo(
+        player.x - 25,
+        player.y + 15,
+        player.x - 30,
+        player.y + 55,
+        player.x - 5,
+        player.y + 42
+    );
+
+    ctx.stroke();
+
+    // Tail curl
+
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x - 5,
+        player.y + 42,
+        8,
+        0,
+        Math.PI * 1.7
+    );
+
+    ctx.stroke();
+
+}
+
+// ==========================================
+// DRAW CHAMELEON LEGS
+// ==========================================
+
+function drawPlayerLegs() {
+
+    ctx.strokeStyle = player.color;
+
+    ctx.lineWidth = 6;
+
+    ctx.lineCap = "round";
+
+    const legPositions = [
+
+        [player.x + 15, player.y + 32],
+
+        [player.x + 35, player.y + 32],
+
+        [player.x + 12, player.y + 39],
+
+        [player.x + 37, player.y + 39]
+
+    ];
+
+    legPositions.forEach((position, index) => {
+
+        const movement = Math.sin(
+            player.animationTime * 8 + index
+        ) * 2;
+
+        ctx.beginPath();
+
+        ctx.moveTo(
+            position[0],
+            position[1]
+        );
+
+        ctx.lineTo(
+            position[0] + movement,
+            position[1] + 10
+        );
+
+        ctx.stroke();
+
+    });
+
+}
+
+// ==========================================
+// DRAW COMPLETE PLAYER
+// ==========================================
+
+function drawPlayer() {
+
+    drawPlayerShadow();
+
+    drawPlayerTail();
+
+    drawPlayerLegs();
+
+    drawPlayerBody();
+
+    drawPlayerHead();
+
+}
+
+// ==========================================
+// JUNGLE ENVIRONMENT
 // ==========================================
 
 function drawSky() {
@@ -203,24 +467,22 @@ function drawSky() {
     );
 
     gradient.addColorStop(0, "#142f36");
+
     gradient.addColorStop(0.5, "#28634b");
+
     gradient.addColorStop(1, "#6b9b4b");
 
     ctx.fillStyle = gradient;
 
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
-    // Sunlight
-
-    ctx.fillStyle = "rgba(255, 239, 133, 0.15)";
+    ctx.fillStyle = "rgba(255,239,133,0.15)";
 
     ctx.beginPath();
 
     ctx.arc(700, 90, 65, 0, Math.PI * 2);
 
     ctx.fill();
-
-    // Sun
 
     ctx.fillStyle = "#e6dc80";
 
@@ -232,10 +494,6 @@ function drawSky() {
 
 }
 
-// ==========================================
-// DISTANT MOUNTAINS
-// ==========================================
-
 function drawMountains() {
 
     ctx.fillStyle = "#285443";
@@ -243,32 +501,36 @@ function drawMountains() {
     ctx.beginPath();
 
     ctx.moveTo(0, 300);
+
     ctx.lineTo(120, 130);
+
     ctx.lineTo(250, 300);
+
     ctx.lineTo(380, 160);
+
     ctx.lineTo(530, 300);
+
     ctx.lineTo(690, 140);
+
     ctx.lineTo(850, 300);
+
     ctx.lineTo(900, 260);
+
     ctx.lineTo(900, 500);
+
     ctx.lineTo(0, 500);
 
     ctx.closePath();
+
     ctx.fill();
 
 }
 
-// ==========================================
-// BACKGROUND TREES
-// ==========================================
-
 function drawBackgroundTrees() {
 
-    const treePositions = [
-        40, 170, 330, 510, 680, 840
-    ];
+    const positions = [40, 170, 330, 510, 680, 840];
 
-    treePositions.forEach((x, index) => {
+    positions.forEach((x, index) => {
 
         const height = 190 + (index % 3) * 35;
 
@@ -280,8 +542,6 @@ function drawBackgroundTrees() {
             25,
             height
         );
-
-        // Tree foliage
 
         ctx.fillStyle = "#24613a";
 
@@ -297,31 +557,13 @@ function drawBackgroundTrees() {
 
         ctx.fill();
 
-        ctx.fillStyle = "#347c42";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x - 20,
-            280 - height,
-            35,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
     });
 
 }
 
-// ==========================================
-// COLORFUL JUNGLE VINES
-// ==========================================
-
 function drawVines() {
 
-    const vineColors = [
+    const colors = [
         "#62bd67",
         "#c1c64c",
         "#55b7a1",
@@ -337,8 +579,7 @@ function drawVines() {
             jungleTime * 1.2 + i
         ) * 8;
 
-        ctx.strokeStyle =
-            vineColors[i % vineColors.length];
+        ctx.strokeStyle = colors[i % colors.length];
 
         ctx.lineWidth = 5;
 
@@ -355,10 +596,7 @@ function drawVines() {
 
         ctx.stroke();
 
-        // Vine leaves
-
-        ctx.fillStyle =
-            vineColors[i % vineColors.length];
+        ctx.fillStyle = colors[i % colors.length];
 
         ctx.beginPath();
 
@@ -378,9 +616,67 @@ function drawVines() {
 
 }
 
-// ==========================================
-// GLOWING PLANTS
-// ==========================================
+function drawGround() {
+
+    ctx.fillStyle = "#34552d";
+
+    ctx.fillRect(0, 390, GAME_WIDTH, 110);
+
+    ctx.fillStyle = "#619a42";
+
+    ctx.fillRect(0, 390, GAME_WIDTH, 12);
+
+    for (let i = 0; i < 45; i++) {
+
+        const x = (i * 47) % GAME_WIDTH;
+
+        const y = 415 + (i % 4) * 17;
+
+        ctx.fillStyle = "#426a36";
+
+        ctx.fillRect(x, y, 12, 5);
+
+    }
+
+}
+
+function drawPlatforms() {
+
+    const platforms = [
+
+        { x: 100, y: 330, w: 130, h: 20 },
+
+        { x: 310, y: 290, w: 140, h: 20 },
+
+        { x: 530, y: 325, w: 120, h: 20 },
+
+        { x: 720, y: 280, w: 120, h: 20 }
+
+    ];
+
+    platforms.forEach(platform => {
+
+        ctx.fillStyle = "#777d62";
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.w,
+            platform.h
+        );
+
+        ctx.fillStyle = "#9bad70";
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.w,
+            5
+        );
+
+    });
+
+}
 
 function drawGlowingPlants() {
 
@@ -397,13 +693,7 @@ function drawGlowingPlants() {
 
         ctx.beginPath();
 
-        ctx.arc(
-            x,
-            365,
-            13,
-            0,
-            Math.PI * 2
-        );
+        ctx.arc(x, 365, 13, 0, Math.PI * 2);
 
         ctx.fill();
 
@@ -416,6 +706,7 @@ function drawGlowingPlants() {
         ctx.beginPath();
 
         ctx.moveTo(x, 380);
+
         ctx.lineTo(x, 410);
 
         ctx.stroke();
@@ -423,10 +714,6 @@ function drawGlowingPlants() {
     }
 
 }
-
-// ==========================================
-// FLOWERS AND MUSHROOMS
-// ==========================================
 
 function drawDecorations() {
 
@@ -451,105 +738,9 @@ function drawDecorations() {
 
         ctx.fill();
 
-        ctx.fillStyle = "#6cae47";
-
-        ctx.fillRect(x - 2, y + 6, 4, 15);
-
     }
 
 }
-
-// ==========================================
-// JUNGLE GROUND
-// ==========================================
-
-function drawGround() {
-
-    ctx.fillStyle = "#34552d";
-
-    ctx.fillRect(
-        0,
-        390,
-        GAME_WIDTH,
-        110
-    );
-
-    ctx.fillStyle = "#619a42";
-
-    ctx.fillRect(
-        0,
-        390,
-        GAME_WIDTH,
-        12
-    );
-
-    // Ground details
-
-    for (let i = 0; i < 45; i++) {
-
-        const x = (i * 47) % GAME_WIDTH;
-
-        const y = 415 + (i % 4) * 17;
-
-        ctx.fillStyle = i % 2 === 0
-            ? "#426a36"
-            : "#507d3d";
-
-        ctx.fillRect(x, y, 12, 5);
-
-    }
-
-}
-
-// ==========================================
-// STONE PLATFORMS
-// ==========================================
-
-function drawPlatforms() {
-
-    const platforms = [
-        { x: 100, y: 330, w: 130, h: 20 },
-        { x: 310, y: 290, w: 140, h: 20 },
-        { x: 530, y: 325, w: 120, h: 20 },
-        { x: 720, y: 280, w: 120, h: 20 }
-    ];
-
-    platforms.forEach(platform => {
-
-        ctx.fillStyle = "#777d62";
-
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.w,
-            platform.h
-        );
-
-        ctx.fillStyle = "#9bad70";
-
-        ctx.fillRect(
-            platform.x,
-            platform.y,
-            platform.w,
-            5
-        );
-
-        ctx.fillStyle = "#515a47";
-
-        ctx.fillRect(
-            platform.x + 10,
-            platform.y + 12,
-            platform.w - 20,
-            5
-        );
-
-    });
-
-}
-
-// ==========================================
-// PARTICLE EFFECTS
-// ==========================================
 
 function drawParticles() {
 
@@ -572,10 +763,6 @@ function drawParticles() {
     }
 
 }
-
-// ==========================================
-// DRAW COMPLETE JUNGLE
-// ==========================================
 
 function drawJungleEnvironment() {
 
@@ -605,11 +792,13 @@ function drawJungleEnvironment() {
 
 function updateGame(dt) {
 
-    if (!gameRunning || gamePaused) {
-        return;
-    }
+    if (!gameRunning || gamePaused) return;
 
     jungleTime += dt;
+
+    // Player animation timer
+
+    player.animationTime += dt;
 
 }
 
@@ -619,14 +808,13 @@ function updateGame(dt) {
 
 function drawGame() {
 
-    ctx.clearRect(
-        0,
-        0,
-        GAME_WIDTH,
-        GAME_HEIGHT
-    );
+    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawJungleEnvironment();
+
+    // Draw chameleon on jungle
+
+    drawPlayer();
 
 }
 
@@ -636,9 +824,7 @@ function drawGame() {
 
 function gameLoop(timestamp) {
 
-    if (!gameRunning) {
-        return;
-    }
+    if (!gameRunning) return;
 
     if (lastTime === 0) {
         lastTime = timestamp;
@@ -682,9 +868,6 @@ function updateHUD() {
     document.getElementById("energyBar").style.width =
         (energy / (currentLevel === 1 ? 3 : 6) * 100) + "%";
 
-    document.getElementById("thermopileStatus").textContent =
-        "Waiting for cooling ember energy...";
-
 }
 
 // ==========================================
@@ -710,9 +893,7 @@ document.getElementById("pauseBtn")
 document.getElementById("restartBtn")
 .addEventListener("click", () => {
 
-    if (gameRunning) {
-        startLevel(currentLevel);
-    }
+    if (gameRunning) startLevel(currentLevel);
 
 });
 
@@ -724,11 +905,15 @@ document.getElementById("exitBtn")
 .addEventListener("click", () => {
 
     gameRunning = false;
+
     gamePaused = false;
 
     if (animationId !== null) {
+
         cancelAnimationFrame(animationId);
+
         animationId = null;
+
     }
 
     showMainMenu();
@@ -742,22 +927,39 @@ document.getElementById("exitBtn")
 function startLevel(level) {
 
     if (level === 2 && !level2Unlocked) {
+
         alert("Level 2 is locked!");
+
         return;
+
     }
 
     currentLevel = level;
 
     health = 100;
+
     energy = 0;
 
     timer = level === 1 ? 120 : 90;
 
     pigment = "GREEN";
 
+    updatePlayerColor();
+
+    // Reset player position
+
+    player.x = 100;
+
+    player.y = 335;
+
+    player.facing = 1;
+
+    player.animationTime = 0;
+
     jungleTime = 0;
 
     gameRunning = true;
+
     gamePaused = false;
 
     lastTime = 0;
@@ -787,7 +989,7 @@ function initializeGame() {
 
     console.log("Chameleon Thermopile Initialized");
 
-    console.log("Phase 05 - Jungle Environment Ready");
+    console.log("Phase 06 - Player Character Ready");
 
     showMainMenu();
 
