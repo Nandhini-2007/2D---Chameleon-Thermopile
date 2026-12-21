@@ -1,10 +1,9 @@
 
 // ============================================
 // CHAMELEON THERMOPILE
-// PHASE 07 - PLAYER MOVEMENT AND JUMP SYSTEM
+// PHASE 08 - PLATFORM AND COLLISION SYSTEM
 // ============================================
 
-// CANVAS SETUP
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -75,6 +74,7 @@ const keys = {
 };
 
 document.addEventListener("keydown", function(event) {
+
     if (event.code === "ArrowLeft") keys.ArrowLeft = true;
     if (event.code === "ArrowRight") keys.ArrowRight = true;
     if (event.code === "ArrowUp") keys.ArrowUp = true;
@@ -90,6 +90,7 @@ document.addEventListener("keydown", function(event) {
 });
 
 document.addEventListener("keyup", function(event) {
+
     if (event.code === "ArrowLeft") keys.ArrowLeft = false;
     if (event.code === "ArrowRight") keys.ArrowRight = false;
     if (event.code === "ArrowUp") keys.ArrowUp = false;
@@ -115,7 +116,6 @@ const player = {
     color: "#65d64b",
     facing: 1,
 
-    eyeOffset: 0,
     animationTime: 0,
 
     velocityY: 0,
@@ -137,7 +137,7 @@ const pigmentColors = {
 };
 
 // ============================================
-// JUNGLE PLATFORMS
+// PLATFORM SYSTEM
 // ============================================
 
 const platforms = [
@@ -147,11 +147,20 @@ const platforms = [
     { x: 720, y: 280, w: 120, h: 20 }
 ];
 
+// Ground position
+const ground = {
+    x: 0,
+    y: 390,
+    width: canvas.width,
+    height: 110
+};
+
 // ============================================
 // MENU NAVIGATION
 // ============================================
 
 function hideAllScreens() {
+
     mainMenu.style.display = "none";
     levelPanel.style.display = "none";
     instructionsPanel.style.display = "none";
@@ -160,6 +169,7 @@ function hideAllScreens() {
 }
 
 function showMainMenu() {
+
     gameRunning = false;
     gamePaused = false;
 
@@ -168,16 +178,19 @@ function showMainMenu() {
 }
 
 startBtn.addEventListener("click", function() {
+
     hideAllScreens();
     introPanel.style.display = "block";
 });
 
 levelBtn.addEventListener("click", function() {
+
     hideAllScreens();
     levelPanel.style.display = "block";
 });
 
 instructionsBtn.addEventListener("click", function() {
+
     hideAllScreens();
     instructionsPanel.style.display = "block";
 });
@@ -195,6 +208,7 @@ level1Btn.addEventListener("click", function() {
 });
 
 level2Btn.addEventListener("click", function() {
+
     if (!level2Unlocked) {
         alert("Complete Level 1 to unlock Level 2!");
         return;
@@ -219,11 +233,10 @@ function startLevel(level) {
     health = 100;
     energy = 0;
     score = 0;
-
     timer = level === 1 ? 120 : 90;
 
-    player.x = 100;
-    player.y = 345;
+    player.x = 50;
+    player.y = ground.y - player.height;
     player.velocityY = 0;
     player.onGround = true;
     player.facing = 1;
@@ -258,6 +271,7 @@ function gameLoop(timestamp) {
     deltaTime = Math.min(deltaTime, 0.05);
 
     if (!gamePaused) {
+
         jungleTime += deltaTime;
 
         updatePlayer(deltaTime);
@@ -268,18 +282,81 @@ function gameLoop(timestamp) {
 }
 
 // ============================================
-// PHASE 07 - PLAYER MOVEMENT
+// PHASE 08 - RECTANGLE COLLISION
+// ============================================
+
+function rectanglesOverlap(a, b) {
+
+    return (
+        a.x < b.x + b.w &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.height > b.y
+    );
+}
+
+// ============================================
+// PHASE 08 - PLATFORM COLLISION
+// ============================================
+
+function checkPlatformCollisions(previousBottom) {
+
+    player.onGround = false;
+
+    // Check each platform
+    for (const platform of platforms) {
+
+        const playerBottom = player.y + player.height;
+
+        const horizontalOverlap =
+            player.x + player.width > platform.x &&
+            player.x < platform.x + platform.w;
+
+        const crossedPlatformTop =
+            previousBottom <= platform.y &&
+            playerBottom >= platform.y;
+
+        // Landing on top of a platform
+        if (
+            horizontalOverlap &&
+            crossedPlatformTop &&
+            player.velocityY >= 0
+        ) {
+
+            player.y = platform.y - player.height;
+            player.velocityY = 0;
+            player.onGround = true;
+
+            return;
+        }
+    }
+
+    // Ground collision
+    const groundTop = ground.y;
+
+    if (player.y + player.height >= groundTop) {
+
+        player.y = groundTop - player.height;
+        player.velocityY = 0;
+        player.onGround = true;
+    }
+}
+
+// ============================================
+// PLAYER MOVEMENT AND COLLISION UPDATE
 // ============================================
 
 function updatePlayer(deltaTime) {
 
-    // Move left
+    // Save previous position before movement
+    const previousBottom = player.y + player.height;
+
+    // Horizontal movement
     if (keys.ArrowLeft) {
         player.x -= player.speed * deltaTime;
         player.facing = -1;
     }
 
-    // Move right
     if (keys.ArrowRight) {
         player.x += player.speed * deltaTime;
         player.facing = 1;
@@ -290,29 +367,25 @@ function updatePlayer(deltaTime) {
         (keys.Space || keys.ArrowUp) &&
         player.onGround
     ) {
+
         player.velocityY = player.jumpPower;
         player.onGround = false;
     }
 
-    // Apply gravity
+    // Gravity
     player.velocityY += player.gravity * deltaTime;
+
+    // Vertical movement
     player.y += player.velocityY * deltaTime;
 
-    // Ground collision
-    const groundY = 390 - player.height;
+    // Platform and ground collision
+    checkPlatformCollisions(previousBottom);
 
-    if (player.y >= groundY) {
-        player.y = groundY;
-        player.velocityY = 0;
-        player.onGround = true;
-    }
-
-    // Left screen boundary
+    // Screen boundaries
     if (player.x < 0) {
         player.x = 0;
     }
 
-    // Right screen boundary
     if (player.x + player.width > canvas.width) {
         player.x = canvas.width - player.width;
     }
@@ -321,10 +394,11 @@ function updatePlayer(deltaTime) {
 }
 
 // ============================================
-// DRAW COMPLETE GAME
+// DRAW GAME
 // ============================================
 
 function drawGame() {
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     drawJungleEnvironment();
@@ -336,6 +410,7 @@ function drawGame() {
 // ============================================
 
 function drawSky() {
+
     const gradient = ctx.createLinearGradient(0, 0, 0, 500);
 
     gradient.addColorStop(0, "#153d43");
@@ -346,6 +421,7 @@ function drawSky() {
 }
 
 function drawMountains() {
+
     ctx.fillStyle = "#285b48";
 
     ctx.beginPath();
@@ -368,6 +444,7 @@ function drawMountains() {
 function drawBackgroundTrees() {
 
     for (let i = 0; i < 9; i++) {
+
         let x = i * 115;
 
         ctx.fillStyle = "#17452e";
@@ -399,12 +476,14 @@ function drawVines() {
 
         ctx.beginPath();
         ctx.moveTo(x, 0);
+
         ctx.quadraticCurveTo(
             x + movement,
             100,
             x + 20,
             200
         );
+
         ctx.stroke();
     }
 }
@@ -412,15 +491,21 @@ function drawVines() {
 function drawGround() {
 
     ctx.fillStyle = "#68472c";
-    ctx.fillRect(0, 390, canvas.width, 110);
+
+    ctx.fillRect(
+        ground.x,
+        ground.y,
+        ground.width,
+        ground.height
+    );
 
     ctx.fillStyle = "#398b43";
-    ctx.fillRect(0, 390, canvas.width, 15);
+    ctx.fillRect(0, ground.y, canvas.width, 15);
 
     ctx.fillStyle = "#236b38";
 
     for (let i = 0; i < canvas.width; i += 35) {
-        ctx.fillRect(i, 405, 20, 8);
+        ctx.fillRect(i, ground.y + 15, 20, 8);
     }
 }
 
@@ -445,6 +530,16 @@ function drawPlatforms() {
             platform.w,
             7
         );
+
+        // Platform edge details
+        ctx.fillStyle = "#a77a43";
+
+        ctx.fillRect(
+            platform.x + 8,
+            platform.y + 10,
+            12,
+            4
+        );
     });
 }
 
@@ -455,7 +550,8 @@ function drawGlowingPlants() {
         const x = 45 + i * 115;
         const y = 370;
 
-        const glow = 0.5 + Math.sin(jungleTime * 3 + i) * 0.3;
+        const glow =
+            0.5 + Math.sin(jungleTime * 3 + i) * 0.3;
 
         ctx.save();
 
@@ -491,8 +587,11 @@ function drawParticles() {
 
     for (let i = 0; i < 15; i++) {
 
-        let x = (i * 83 + jungleTime * 15) % canvas.width;
-        let y = 100 + Math.sin(jungleTime + i) * 40 + i * 15;
+        let x =
+            (i * 83 + jungleTime * 15) % canvas.width;
+
+        let y =
+            100 + Math.sin(jungleTime + i) * 40 + i * 15;
 
         ctx.fillStyle = "rgba(210,255,160,0.7)";
 
@@ -516,7 +615,7 @@ function drawJungleEnvironment() {
 }
 
 // ============================================
-// CHAMELEON PLAYER DRAWING
+// CHAMELEON DRAWING
 // ============================================
 
 function drawPlayerShadow() {
@@ -524,6 +623,7 @@ function drawPlayerShadow() {
     ctx.fillStyle = "rgba(0,0,0,0.25)";
 
     ctx.beginPath();
+
     ctx.ellipse(
         player.x + 27,
         player.y + 45,
@@ -533,6 +633,7 @@ function drawPlayerShadow() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 }
 
@@ -541,6 +642,7 @@ function drawPlayerBody() {
     ctx.fillStyle = player.color;
 
     ctx.beginPath();
+
     ctx.ellipse(
         player.x + 25,
         player.y + 27,
@@ -550,11 +652,13 @@ function drawPlayerBody() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 
     ctx.fillStyle = "rgba(255,255,255,0.2)";
 
     ctx.beginPath();
+
     ctx.ellipse(
         player.x + 20,
         player.y + 20,
@@ -564,6 +668,7 @@ function drawPlayerBody() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 }
 
@@ -576,6 +681,7 @@ function drawPlayerHead() {
     ctx.fillStyle = player.color;
 
     ctx.beginPath();
+
     ctx.arc(
         headX,
         player.y + 18,
@@ -583,12 +689,13 @@ function drawPlayerHead() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 
-    // Eye
     ctx.fillStyle = "white";
 
     ctx.beginPath();
+
     ctx.arc(
         headX + player.facing * 5,
         player.y + 13,
@@ -596,11 +703,13 @@ function drawPlayerHead() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 
     ctx.fillStyle = "#172b1b";
 
     ctx.beginPath();
+
     ctx.arc(
         headX + player.facing * 7,
         player.y + 13,
@@ -608,6 +717,7 @@ function drawPlayerHead() {
         0,
         Math.PI * 2
     );
+
     ctx.fill();
 }
 
@@ -648,8 +758,14 @@ function drawPlayerLegs() {
         let x = player.x + 15 + i * 23;
 
         ctx.beginPath();
+
         ctx.moveTo(x, player.y + 35);
-        ctx.lineTo(x - 4, player.y + 43 + legMovement);
+
+        ctx.lineTo(
+            x - 4,
+            player.y + 43 + legMovement
+        );
+
         ctx.stroke();
     }
 }
@@ -657,7 +773,6 @@ function drawPlayerLegs() {
 function drawPlayer() {
 
     drawPlayerShadow();
-
     drawPlayerTail();
     drawPlayerBody();
     drawPlayerLegs();
@@ -715,7 +830,7 @@ pauseBtn.addEventListener("click", function() {
 });
 
 // ============================================
-// RESTART GAME
+// RESTART
 // ============================================
 
 restartBtn.addEventListener("click", function() {
@@ -726,7 +841,7 @@ restartBtn.addEventListener("click", function() {
 });
 
 // ============================================
-// EXIT GAME
+// EXIT
 // ============================================
 
 exitBtn.addEventListener("click", function() {
@@ -738,13 +853,12 @@ exitBtn.addEventListener("click", function() {
 });
 
 // ============================================
-// INITIALIZE GAME
+// INITIALIZE
 // ============================================
 
 showMainMenu();
-
 drawGame();
 
 // ============================================
-// END OF PHASE 07
+// END OF PHASE 08
 // ============================================
