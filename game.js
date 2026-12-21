@@ -1,7 +1,7 @@
 
 /* ============================================
    CHAMELEON THERMOPILE
-   PHASE 17 - CAMOUFLAGE PREDATOR EYE SYSTEM
+   PHASE 18 - DUAL TARGET CHALLENGE
    COMPLETE INTEGRATED GAME CODE
 ============================================ */
 
@@ -78,10 +78,10 @@ const player = {
 // ============================================
 
 const pigments = [
-    { name: "GREEN", color: "#65d64b", key: "1" },
-    { name: "RED", color: "#ed5353", key: "2" },
-    { name: "BLUE", color: "#4c9be8", key: "3" },
-    { name: "YELLOW", color: "#f5d44b", key: "4" }
+    { name: "GREEN", color: "#65d64b" },
+    { name: "RED", color: "#ed5353" },
+    { name: "BLUE", color: "#4c9be8" },
+    { name: "YELLOW", color: "#f5d44b" }
 ];
 
 let currentPigment = 0;
@@ -129,41 +129,11 @@ function resetUnstableTiles() {
     }
 
     unstableTiles = [
-        {
-            x: 80, y: 390,
-            width: 120, height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
-        {
-            x: 250, y: 390,
-            width: 110, height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
-        {
-            x: 420, y: 390,
-            width: 110, height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
-        {
-            x: 590, y: 390,
-            width: 100, height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        },
-        {
-            x: 720, y: 390,
-            width: 120, height: 18,
-            timer: 0,
-            triggered: false,
-            collapsed: false
-        }
+        { x: 80, y: 390, width: 120, height: 18, timer: 0, triggered: false, collapsed: false },
+        { x: 250, y: 390, width: 110, height: 18, timer: 0, triggered: false, collapsed: false },
+        { x: 420, y: 390, width: 110, height: 18, timer: 0, triggered: false, collapsed: false },
+        { x: 590, y: 390, width: 100, height: 18, timer: 0, triggered: false, collapsed: false },
+        { x: 720, y: 390, width: 120, height: 18, timer: 0, triggered: false, collapsed: false }
     ];
 }
 
@@ -186,7 +156,6 @@ function updateUnstableTiles(deltaTime) {
             tile.timer = unstableTileSettings.crumbleTime;
         }
 
-        // Once triggered, countdown continues even if player jumps away.
         if (tile.triggered) {
 
             tile.timer -= deltaTime;
@@ -215,9 +184,7 @@ function drawUnstableTiles() {
 
         if (tile.collapsed) return;
 
-        ctx.fillStyle = tile.triggered
-            ? "#95643b"
-            : "#75452c";
+        ctx.fillStyle = tile.triggered ? "#95643b" : "#75452c";
 
         ctx.fillRect(
             tile.x,
@@ -266,7 +233,7 @@ function drawUnstableTiles() {
 }
 
 // ============================================
-// CAMOUFLAGE PREDATOR SYSTEM - PHASE 17
+// CAMOUFLAGE PREDATORS - PHASE 17
 // ============================================
 
 const predatorSettings = {
@@ -287,30 +254,24 @@ function resetPredators() {
 
     predators = [
         {
-            x: 310,
-            y: 345,
-            width: 45,
-            height: 45,
+            x: 310, y: 345,
+            width: 45, height: 45,
             revealed: false,
             attacking: false,
             cooldown: 0,
             pulse: 0
         },
         {
-            x: 610,
-            y: 345,
-            width: 45,
-            height: 45,
+            x: 610, y: 345,
+            width: 45, height: 45,
             revealed: false,
             attacking: false,
             cooldown: 0,
             pulse: 1
         },
         {
-            x: 760,
-            y: 275,
-            width: 45,
-            height: 45,
+            x: 760, y: 275,
+            width: 45, height: 45,
             revealed: false,
             attacking: false,
             cooldown: 0,
@@ -331,24 +292,16 @@ function updatePredators(deltaTime) {
             predator.cooldown -= deltaTime;
         }
 
-        const playerCenterX =
-            player.x + player.width / 2;
+        const playerCenterX = player.x + player.width / 2;
+        const playerCenterY = player.y + player.height / 2;
 
-        const playerCenterY =
-            player.y + player.height / 2;
-
-        const predatorCenterX =
-            predator.x + predator.width / 2;
-
-        const predatorCenterY =
-            predator.y + predator.height / 2;
+        const predatorCenterX = predator.x + predator.width / 2;
+        const predatorCenterY = predator.y + predator.height / 2;
 
         const dx = playerCenterX - predatorCenterX;
         const dy = playerCenterY - predatorCenterY;
 
-        const distance = Math.sqrt(
-            dx * dx + dy * dy
-        );
+        const distance = Math.sqrt(dx * dx + dy * dy);
 
         predator.revealed =
             distance < predatorSettings.detectionRange;
@@ -363,9 +316,7 @@ function updatePredators(deltaTime) {
         ) {
 
             health -= predatorSettings.attackDamage;
-
-            predator.cooldown =
-                predatorSettings.attackCooldown;
+            predator.cooldown = predatorSettings.attackCooldown;
 
             createParticles(
                 playerCenterX,
@@ -375,12 +326,8 @@ function updatePredators(deltaTime) {
             );
 
             if (health <= 0) {
-
                 health = 0;
-
-                triggerGameOver(
-                    "A camouflage predator caught you!"
-                );
+                triggerGameOver("A camouflage predator caught you!");
             }
         }
     });
@@ -392,16 +339,12 @@ function drawPredators() {
 
     predators.forEach(predator => {
 
-        const eyePulse =
-            Math.sin(predator.pulse) * 2;
+        const eyePulse = Math.sin(predator.pulse) * 2;
 
-        // Camouflaged body becomes visible near player.
         if (predator.revealed) {
 
             ctx.save();
-
             ctx.globalAlpha = 0.85;
-
             ctx.fillStyle = "#183b20";
 
             ctx.beginPath();
@@ -435,12 +378,10 @@ function drawPredators() {
             ctx.restore();
         }
 
-        // Glowing predator eyes remain visible.
         ctx.save();
 
         ctx.shadowColor = "#ff1010";
         ctx.shadowBlur = 12 + eyePulse;
-
         ctx.fillStyle = "#ff2020";
 
         ctx.beginPath();
@@ -462,7 +403,6 @@ function drawPredators() {
         );
 
         ctx.fill();
-
         ctx.restore();
 
         if (predator.attacking) {
@@ -483,7 +423,204 @@ function drawPredators() {
 }
 
 // ============================================
-// COOLING EMBER SYSTEM
+// DUAL TARGET SYSTEM - PHASE 18
+// ============================================
+
+const dualTargetSettings = {
+    interactionRange: 85,
+    requiredTargets: 2
+};
+
+let dualTargets = [];
+
+function resetDualTargets() {
+
+    if (currentLevel !== 2) {
+        dualTargets = [];
+        return;
+    }
+
+    dualTargets = [
+        {
+            x: 300,
+            y: 190,
+            width: 45,
+            height: 45,
+            requiredPigment: "BLUE",
+            requiredIndex: 2,
+            activated: false,
+            pulse: 0
+        },
+        {
+            x: 610,
+            y: 190,
+            width: 45,
+            height: 45,
+            requiredPigment: "YELLOW",
+            requiredIndex: 3,
+            activated: false,
+            pulse: 1
+        }
+    ];
+}
+
+function getTargetDistance(target) {
+
+    const playerCenterX = player.x + player.width / 2;
+    const playerCenterY = player.y + player.height / 2;
+
+    const targetCenterX = target.x + target.width / 2;
+    const targetCenterY = target.y + target.height / 2;
+
+    const dx = playerCenterX - targetCenterX;
+    const dy = playerCenterY - targetCenterY;
+
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function activateDualTarget() {
+
+    if (currentLevel !== 2) return;
+    if (gamePaused || gameOver) return;
+
+    for (const target of dualTargets) {
+
+        if (target.activated) continue;
+
+        const distance = getTargetDistance(target);
+
+        if (distance <= dualTargetSettings.interactionRange) {
+
+            if (currentPigment === target.requiredIndex) {
+
+                target.activated = true;
+
+                score += 250;
+                energy = Math.min(100, energy + 10);
+
+                createParticles(
+                    target.x + target.width / 2,
+                    target.y + target.height / 2,
+                    "#65eaff",
+                    20
+                );
+
+                if (thermopileStatus) {
+                    thermopileStatus.textContent =
+                        target.requiredPigment +
+                        " TARGET ACTIVATED!";
+                }
+
+            } else {
+
+                if (thermopileStatus) {
+                    thermopileStatus.textContent =
+                        "Wrong pigment! Select " +
+                        target.requiredPigment;
+                }
+            }
+
+            return;
+        }
+    }
+
+    if (thermopileStatus) {
+        thermopileStatus.textContent =
+            "Move closer to a thermopile target.";
+    }
+}
+
+function updateDualTargets(deltaTime) {
+
+    if (currentLevel !== 2) return;
+
+    dualTargets.forEach(target => {
+        target.pulse += deltaTime * 4;
+    });
+}
+
+function drawDualTargets() {
+
+    if (currentLevel !== 2) return;
+
+    dualTargets.forEach(target => {
+
+        const pulse = Math.sin(target.pulse) * 3;
+
+        const targetColor = target.activated
+            ? "#55ff9b"
+            : target.requiredPigment === "BLUE"
+                ? "#4c9be8"
+                : "#f5d44b";
+
+        ctx.save();
+
+        ctx.shadowColor = targetColor;
+        ctx.shadowBlur = target.activated ? 25 : 12 + pulse;
+
+        ctx.strokeStyle = targetColor;
+        ctx.lineWidth = 5;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            target.x + target.width / 2,
+            target.y + target.height / 2,
+            22 + pulse,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+
+        ctx.fillStyle = targetColor;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            target.x + target.width / 2,
+            target.y + target.height / 2,
+            target.activated ? 12 : 8,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            target.activated ? "ACTIVE" : target.requiredPigment,
+            target.x + target.width / 2,
+            target.y - 12
+        );
+    });
+
+    ctx.textAlign = "left";
+}
+
+function getActivatedTargetCount() {
+
+    return dualTargets.filter(
+        target => target.activated
+    ).length;
+}
+
+function areAllDualTargetsActivated() {
+
+    return (
+        currentLevel === 2 &&
+        dualTargets.length === dualTargetSettings.requiredTargets &&
+        getActivatedTargetCount() === dualTargetSettings.requiredTargets
+    );
+}
+
+// ============================================
+// COOLING EMBERS
 // ============================================
 
 let embers = [];
@@ -544,14 +681,12 @@ function drawEmbers() {
 
         if (ember.collected) return;
 
-        const glow =
-            12 + Math.sin(jungleTime * 5) * 4;
+        const glow = 12 + Math.sin(jungleTime * 5) * 4;
 
         ctx.save();
 
         ctx.shadowColor = "#ff9d24";
         ctx.shadowBlur = glow;
-
         ctx.fillStyle = "#ffb52e";
 
         ctx.beginPath();
@@ -565,7 +700,6 @@ function drawEmbers() {
         );
 
         ctx.fill();
-
         ctx.restore();
     });
 }
@@ -606,6 +740,19 @@ function activateDoor() {
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance > door.interactionRange) return;
+
+    if (
+        currentLevel === 2 &&
+        !areAllDualTargetsActivated()
+    ) {
+
+        if (thermopileStatus) {
+            thermopileStatus.textContent =
+                "Activate both thermopile targets first!";
+        }
+
+        return;
+    }
 
     if (energy >= door.requiredEnergy) {
 
@@ -659,9 +806,7 @@ function updateDoor(deltaTime) {
 
 function drawDoor() {
 
-    ctx.fillStyle = door.opened
-        ? "#f5d65c"
-        : "#593b24";
+    ctx.fillStyle = door.opened ? "#f5d65c" : "#593b24";
 
     ctx.fillRect(
         door.x,
@@ -708,7 +853,7 @@ function drawDoor() {
 }
 
 // ============================================
-// HAZARD SYSTEM
+// HAZARDS
 // ============================================
 
 let hazards = [];
@@ -764,7 +909,9 @@ function updateHazards(deltaTime) {
             if (health <= 0) {
 
                 health = 0;
-                triggerGameOver("You were defeated by a jungle hazard!");
+                triggerGameOver(
+                    "You were defeated by a jungle hazard!"
+                );
             }
         }
     });
@@ -796,7 +943,7 @@ function drawHazards() {
 }
 
 // ============================================
-// PARTICLE SYSTEM
+// PARTICLES
 // ============================================
 
 function createParticles(x, y, color, count) {
@@ -820,7 +967,6 @@ function updateParticles(deltaTime) {
 
         particle.x += particle.vx * deltaTime;
         particle.y += particle.vy * deltaTime;
-
         particle.life -= deltaTime;
     });
 
@@ -833,11 +979,7 @@ function drawParticles() {
 
     particles.forEach(particle => {
 
-        ctx.globalAlpha = Math.max(
-            0,
-            particle.life
-        );
-
+        ctx.globalAlpha = Math.max(0, particle.life);
         ctx.fillStyle = particle.color;
 
         ctx.beginPath();
@@ -857,7 +999,7 @@ function drawParticles() {
 }
 
 // ============================================
-// PLAYER MOVEMENT
+// PLAYER MOVEMENT AND CONTROLS
 // ============================================
 
 const keys = {};
@@ -885,7 +1027,24 @@ window.addEventListener("keydown", event => {
     }
 
     if (event.key.toLowerCase() === "e") {
-        activateDoor();
+
+        if (currentLevel === 2) {
+
+            const nearbyTarget = dualTargets.some(target =>
+                !target.activated &&
+                getTargetDistance(target) <=
+                    dualTargetSettings.interactionRange
+            );
+
+            if (nearbyTarget) {
+                activateDualTarget();
+            } else {
+                activateDoor();
+            }
+
+        } else {
+            activateDoor();
+        }
     }
 
     if (event.key.toLowerCase() === "q") {
@@ -922,13 +1081,8 @@ function updatePlayer(deltaTime) {
 
     let movement = 0;
 
-    if (keys["a"] || keys["arrowleft"]) {
-        movement -= 1;
-    }
-
-    if (keys["d"] || keys["arrowright"]) {
-        movement += 1;
-    }
+    if (keys["a"] || keys["arrowleft"]) movement -= 1;
+    if (keys["d"] || keys["arrowright"]) movement += 1;
 
     player.x += movement * player.speed * deltaTime;
 
@@ -942,19 +1096,17 @@ function updatePlayer(deltaTime) {
         Math.min(canvas.width - player.width, player.x)
     );
 
-    const previousBottom =
-        player.y + player.height;
+    const previousBottom = player.y + player.height;
 
     player.velocityY += player.gravity * deltaTime;
     player.y += player.velocityY * deltaTime;
 
     player.onGround = false;
 
-    // Solid platform collision.
+    // Solid platforms.
     getPlatforms().forEach(platform => {
 
-        const currentBottom =
-            player.y + player.height;
+        const currentBottom = player.y + player.height;
 
         if (
             player.x + player.width > platform.x &&
@@ -970,15 +1122,15 @@ function updatePlayer(deltaTime) {
         }
     });
 
-    // Level 1 solid ground.
-    if (currentLevel === 1) {
+    // Level 1 ground.
+    if (
+        currentLevel === 1 &&
+        player.y + player.height >= 390
+    ) {
 
-        if (player.y + player.height >= 390) {
-
-            player.y = 390 - player.height;
-            player.velocityY = 0;
-            player.onGround = true;
-        }
+        player.y = 390 - player.height;
+        player.velocityY = 0;
+        player.onGround = true;
     }
 
     // Level 2 unstable floor collision.
@@ -1003,9 +1155,7 @@ function updatePlayer(deltaTime) {
         });
     }
 
-    // Falling outside the level.
     if (player.y > canvas.height + 60) {
-
         triggerGameOver("You fell into the jungle abyss!");
     }
 }
@@ -1020,8 +1170,7 @@ function changePigment(index) {
     player.color = pigments[index].color;
 
     if (pigmentText) {
-        pigmentText.textContent =
-            pigments[index].name;
+        pigmentText.textContent = pigments[index].name;
     }
 }
 
@@ -1054,7 +1203,6 @@ function finishLevelOne() {
     if (gameOver) return;
 
     level1Completed = true;
-
     gamePaused = true;
 
     saveLevelProgress();
@@ -1070,7 +1218,6 @@ function finishLevelTwo() {
     if (gameOver) return;
 
     level2Completed = true;
-
     gamePaused = true;
 
     drawLevelCompleteScreen(
@@ -1180,7 +1327,7 @@ function updateGameTimer(deltaTime) {
 }
 
 // ============================================
-// ENVIRONMENT
+// JUNGLE ENVIRONMENT
 // ============================================
 
 function drawJungleEnvironment() {
@@ -1223,7 +1370,6 @@ function drawLevelTwoEnvironment() {
     drawBackgroundTrees();
     drawVines();
 
-    // Lower lane background behind unstable tiles.
     ctx.fillStyle = "#10271d";
     ctx.fillRect(0, 408, 900, 92);
 
@@ -1258,8 +1404,8 @@ function drawMountains() {
     ctx.lineTo(560, 300);
     ctx.lineTo(720, 120);
     ctx.lineTo(900, 300);
-    ctx.closePath();
 
+    ctx.closePath();
     ctx.fill();
 }
 
@@ -1268,15 +1414,12 @@ function drawBackgroundTrees() {
     for (let x = 30; x < 900; x += 120) {
 
         ctx.fillStyle = "#173a28";
-
         ctx.fillRect(x, 180, 18, 220);
 
         ctx.fillStyle = "#276c38";
 
         ctx.beginPath();
-
         ctx.arc(x + 9, 180, 45, 0, Math.PI * 2);
-
         ctx.fill();
     }
 }
@@ -1291,6 +1434,7 @@ function drawVines() {
         ctx.beginPath();
 
         ctx.moveTo(x, 0);
+
         ctx.quadraticCurveTo(
             x + 45,
             110,
@@ -1340,7 +1484,6 @@ function drawGlowingPlants() {
     for (let x = 50; x < 900; x += 110) {
 
         ctx.fillStyle = "#50c95b";
-
         ctx.shadowColor = "#4eff80";
         ctx.shadowBlur = 12;
 
@@ -1392,6 +1535,7 @@ function drawPlayer() {
     ctx.save();
 
     if (damageCooldown > 0) {
+
         ctx.globalAlpha =
             Math.floor(damageCooldown * 10) % 2 === 0
                 ? 0.45
@@ -1514,13 +1658,14 @@ function drawGame() {
 
     drawPredators();
 
+    drawDualTargets();
+
     drawDoor();
 
     drawPlayer();
 
     drawParticles();
 
-    // Level instructions.
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 16px Arial";
 
@@ -1551,9 +1696,19 @@ function drawGame() {
         ctx.font = "13px Arial";
 
         ctx.fillText(
-            "Avoid hidden predators and collapsing floors!",
+            "Activate BLUE and YELLOW targets. Avoid predators and collapsing floors!",
             20,
             49
+        );
+
+        ctx.font = "bold 14px Arial";
+
+        ctx.fillText(
+            "TARGETS: " +
+            getActivatedTargetCount() +
+            "/2",
+            20,
+            75
         );
     }
 }
@@ -1565,28 +1720,23 @@ function drawGame() {
 function updateHUD() {
 
     if (levelName) {
-        levelName.textContent =
-            "LEVEL " + currentLevel;
+        levelName.textContent = "LEVEL " + currentLevel;
     }
 
     if (healthText) {
-        healthText.textContent =
-            Math.max(0, health) + "%";
+        healthText.textContent = Math.max(0, health) + "%";
     }
 
     if (energyText) {
-        energyText.textContent =
-            energy + "%";
+        energyText.textContent = energy + "%";
     }
 
     if (pigmentText) {
-        pigmentText.textContent =
-            pigments[currentPigment].name;
+        pigmentText.textContent = pigments[currentPigment].name;
     }
 
     if (timerText) {
-        timerText.textContent =
-            Math.ceil(timer) + "s";
+        timerText.textContent = Math.ceil(timer) + "s";
     }
 
     if (energyBar) {
@@ -1626,6 +1776,8 @@ function gameLoop(timestamp) {
         updateHazards(deltaTime);
 
         updatePredators(deltaTime);
+
+        updateDualTargets(deltaTime);
 
         updateDoor(deltaTime);
 
@@ -1715,6 +1867,7 @@ function startLevel(level) {
     resetDoor();
     resetUnstableTiles();
     resetPredators();
+    resetDualTargets();
 
     lastTime = 0;
 
@@ -1739,7 +1892,6 @@ function startLevel(level) {
 // ============================================
 
 function restartGame() {
-
     startLevel(currentLevel);
 }
 
@@ -1753,11 +1905,9 @@ function togglePause() {
 
     gamePaused = !gamePaused;
 
-    const pauseBtn =
-        document.getElementById("pauseBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
 
     if (pauseBtn) {
-
         pauseBtn.textContent =
             gamePaused ? "RESUME" : "PAUSE";
     }
@@ -1806,7 +1956,6 @@ function openLevelPanel() {
 }
 
 function openInstructions() {
-
     showPanel(instructionsPanel);
 }
 
@@ -1816,11 +1965,8 @@ function openInstructions() {
 
 function updateLevelButtons() {
 
-    const level1Btn =
-        document.getElementById("level1Btn");
-
-    const level2Btn =
-        document.getElementById("level2Btn");
+    const level1Btn = document.getElementById("level1Btn");
+    const level2Btn = document.getElementById("level2Btn");
 
     if (level1Btn) {
         level1Btn.disabled = false;
@@ -1897,6 +2043,5 @@ changePigment(0);
 showMainMenu();
 
 console.log(
-    "Chameleon Thermopile - Phase 17 loaded successfully!"
+    "Chameleon Thermopile - Phase 18 loaded successfully!"
 );
-
