@@ -1,7 +1,7 @@
 
  // ============================================
  // CHAMELEON THERMOPILE
- // PHASE 09 - PIGMENT SHIFT SYSTEM
+ // PHASE 10 - COOLING EMBER COLLECTION
  // ============================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -79,20 +79,14 @@ function changePigment(index) {
     if (index < 0 || index >= pigments.length) return;
 
     currentPigment = index;
-
     player.color = pigments[index].color;
 
     updateHUD();
-
-    // Colour transformation particles
     createPigmentEffect();
 }
 
 function nextPigment() {
-
-    const next = (currentPigment + 1) % pigments.length;
-
-    changePigment(next);
+    changePigment((currentPigment + 1) % pigments.length);
 }
 
 // ============================================
@@ -115,7 +109,6 @@ document.addEventListener("keydown", function(event) {
     if (event.code === "ArrowDown") keys.ArrowDown = true;
     if (event.code === "Space") keys.Space = true;
 
-    // Prevent browser scrolling
     if (
         ["ArrowLeft", "ArrowRight", "ArrowUp",
          "ArrowDown", "Space"].includes(event.code)
@@ -123,27 +116,12 @@ document.addEventListener("keydown", function(event) {
         event.preventDefault();
     }
 
-    // Pigment selection
-    if (event.code === "Digit1" || event.code === "Numpad1") {
-        changePigment(0);
-    }
+    if (event.code === "Digit1" || event.code === "Numpad1") changePigment(0);
+    if (event.code === "Digit2" || event.code === "Numpad2") changePigment(1);
+    if (event.code === "Digit3" || event.code === "Numpad3") changePigment(2);
+    if (event.code === "Digit4" || event.code === "Numpad4") changePigment(3);
 
-    if (event.code === "Digit2" || event.code === "Numpad2") {
-        changePigment(1);
-    }
-
-    if (event.code === "Digit3" || event.code === "Numpad3") {
-        changePigment(2);
-    }
-
-    if (event.code === "Digit4" || event.code === "Numpad4") {
-        changePigment(3);
-    }
-
-    // Cycle pigments
-    if (event.code === "KeyQ" && !event.repeat) {
-        nextPigment();
-    }
+    if (event.code === "KeyQ" && !event.repeat) nextPigment();
 });
 
 document.addEventListener("keyup", function(event) {
@@ -168,22 +146,18 @@ const player = {
     y: 345,
     width: 55,
     height: 45,
-
     speed: 220,
     color: "#65d64b",
     facing: 1,
-
     animationTime: 0,
-
     velocityY: 0,
     gravity: 900,
     jumpPower: -420,
-
     onGround: true
 };
 
 // ============================================
-// PIGMENT EFFECT PARTICLES
+// PIGMENT PARTICLES
 // ============================================
 
 let pigmentParticles = [];
@@ -208,7 +182,6 @@ function createPigmentEffect() {
 function updatePigmentParticles(deltaTime) {
 
     pigmentParticles.forEach(particle => {
-
         particle.x += particle.vx * deltaTime;
         particle.y += particle.vy * deltaTime;
         particle.life -= deltaTime;
@@ -234,6 +207,183 @@ function drawPigmentParticles() {
 
         ctx.restore();
     });
+}
+
+// ============================================
+// PHASE 10 - COOLING EMBER SYSTEM
+// ============================================
+
+const EMBER_ENERGY = 25;
+const MAX_ENERGY = 100;
+
+let embers = [];
+
+let emberParticles = [];
+let emberMessage = "";
+let emberMessageTimer = 0;
+
+function createEmbers() {
+
+    embers = [
+        { x: 180, y: 350, active: true, phase: 0 },
+        { x: 360, y: 250, active: true, phase: 1 },
+        { x: 575, y: 285, active: true, phase: 2 },
+        { x: 770, y: 240, active: true, phase: 3 }
+    ];
+
+    emberParticles = [];
+    emberMessage = "";
+    emberMessageTimer = 0;
+}
+
+function collectEmber(ember) {
+
+    if (!ember.active) return;
+
+    ember.active = false;
+
+    energy = Math.min(MAX_ENERGY, energy + EMBER_ENERGY);
+
+    score += 100;
+
+    emberMessage = "+25 ENERGY";
+    emberMessageTimer = 1.2;
+
+    // Collection particles
+    for (let i = 0; i < 14; i++) {
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 70 + Math.random() * 100;
+
+        emberParticles.push({
+            x: ember.x,
+            y: ember.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.7,
+            color: "#ffcc62"
+        });
+    }
+
+    updateHUD();
+}
+
+function updateEmbers(deltaTime) {
+
+    for (const ember of embers) {
+
+        if (!ember.active) continue;
+
+        const dx =
+            player.x + player.width / 2 - ember.x;
+
+        const dy =
+            player.y + player.height / 2 - ember.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 31) {
+            collectEmber(ember);
+        }
+    }
+
+    emberParticles.forEach(particle => {
+
+        particle.x += particle.vx * deltaTime;
+        particle.y += particle.vy * deltaTime;
+
+        particle.vy += 120 * deltaTime;
+        particle.life -= deltaTime;
+    });
+
+    emberParticles = emberParticles.filter(
+        particle => particle.life > 0
+    );
+
+    if (emberMessageTimer > 0) {
+        emberMessageTimer -= deltaTime;
+
+        if (emberMessageTimer <= 0) {
+            emberMessage = "";
+        }
+    }
+}
+
+function drawEmbers() {
+
+    embers.forEach(ember => {
+
+        if (!ember.active) return;
+
+        const pulse =
+            1 + Math.sin(jungleTime * 4 + ember.phase) * 0.15;
+
+        ctx.save();
+
+        ctx.translate(ember.x, ember.y);
+        ctx.scale(pulse, pulse);
+
+        // Outer glow
+        ctx.shadowColor = "#ff9d36";
+        ctx.shadowBlur = 25;
+
+        ctx.fillStyle = "#ff9d36";
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner ember
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#fff1a0";
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+function drawEmberParticles() {
+
+    emberParticles.forEach(particle => {
+
+        ctx.save();
+
+        ctx.globalAlpha = Math.max(0, particle.life / 0.7);
+        ctx.fillStyle = particle.color;
+
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
+
+function drawEmberMessage() {
+
+    if (emberMessageTimer <= 0) return;
+
+    ctx.save();
+
+    ctx.globalAlpha = Math.min(1, emberMessageTimer);
+
+    ctx.fillStyle = "#fff1a0";
+    ctx.font = "bold 22px Arial";
+    ctx.textAlign = "center";
+
+    ctx.shadowColor = "#ff9d36";
+    ctx.shadowBlur = 12;
+
+    ctx.fillText(
+        emberMessage,
+        player.x + player.width / 2,
+        player.y - 15
+    );
+
+    ctx.restore();
 }
 
 // ============================================
@@ -329,6 +479,7 @@ function startLevel(level) {
     health = 100;
     energy = 0;
     score = 0;
+
     timer = level === 1 ? 120 : 90;
 
     player.x = 50;
@@ -342,6 +493,8 @@ function startLevel(level) {
     player.color = pigments[0].color;
 
     pigmentParticles = [];
+
+    createEmbers();
 
     Object.keys(keys).forEach(key => keys[key] = false);
 
@@ -378,6 +531,7 @@ function gameLoop(timestamp) {
 
         updatePlayer(deltaTime);
         updatePigmentParticles(deltaTime);
+        updateEmbers(deltaTime);
 
         drawGame();
     }
@@ -386,7 +540,7 @@ function gameLoop(timestamp) {
 }
 
 // ============================================
-// PLATFORM COLLISION SYSTEM
+// PLATFORM COLLISION
 // ============================================
 
 function checkPlatformCollisions(previousBottom) {
@@ -459,9 +613,7 @@ function updatePlayer(deltaTime) {
 
     checkPlatformCollisions(previousBottom);
 
-    if (player.x < 0) {
-        player.x = 0;
-    }
+    if (player.x < 0) player.x = 0;
 
     if (player.x + player.width > canvas.width) {
         player.x = canvas.width - player.width;
@@ -479,8 +631,11 @@ function drawGame() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     drawJungleEnvironment();
+    drawEmbers();
     drawPlayer();
     drawPigmentParticles();
+    drawEmberParticles();
+    drawEmberMessage();
     drawPigmentIndicator();
 }
 
@@ -808,7 +963,12 @@ function drawPlayerLegs() {
 
         ctx.beginPath();
         ctx.moveTo(x, player.y + 35);
-        ctx.lineTo(x - 4, player.y + 43 + legMovement);
+
+        ctx.lineTo(
+            x - 4,
+            player.y + 43 + legMovement
+        );
+
         ctx.stroke();
     }
 }
@@ -893,7 +1053,9 @@ function updateHUD() {
 
     if (thermopileStatus) {
         thermopileStatus.textContent =
-            "Active pigment: " + pigments[currentPigment].name;
+            energy >= MAX_ENERGY
+                ? "Energy capacity reached!"
+                : "Collect cooling embers";
     }
 }
 
@@ -941,5 +1103,5 @@ showMainMenu();
 drawGame();
 
 // ============================================
-// END OF PHASE 09
+// END OF PHASE 10
 // ============================================
