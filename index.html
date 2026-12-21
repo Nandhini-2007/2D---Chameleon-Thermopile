@@ -4,22 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Chameleon Thermopile</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <div class="game-wrapper">
+<div class="game-wrapper">
 
-        <header class="game-header">
-            <h1>🦎 CHAMELEON THERMOPILE</h1>
-            <p>POWER THE JUNGLE • MASTER THE PIGMENT</p>
-        </header>
+    <header class="game-header">
+        <h1>🦎 CHAMELEON THERMOPILE</h1>
+        <p>POWER THE JUNGLE • MASTER THE PIGMENT</p>
+    </header>
 
-        <main class="menu-container">
+    <main class="menu-container">
+
+        <!-- MAIN MENU -->
+        <section id="mainMenu">
 
             <div class="game-logo">
                 <span class="chameleon">🦎</span>
@@ -42,84 +43,157 @@
                 </button>
 
             </div>
+        </section>
 
-            <section id="levelPanel" class="panel hidden">
+        <!-- LEVEL SELECTION -->
+        <section id="levelPanel" class="panel hidden">
 
-                <h2>SELECT YOUR LEVEL</h2>
+            <h2>SELECT YOUR LEVEL</h2>
 
-                <div class="level-options">
+            <div class="level-options">
 
-                    <button id="level1Btn" class="level-card">
-                        <span>🌿</span>
-                        <h3>LEVEL 1</h3>
-                        <p>Starter Jungle</p>
-                        <small>UNLOCKED</small>
-                    </button>
-
-                    <button id="level2Btn" class="level-card locked" disabled>
-                        <span>🔒</span>
-                        <h3>LEVEL 2</h3>
-                        <p>Dangerous Jungle</p>
-                        <small>LOCKED</small>
-                    </button>
-
-                </div>
-
-                <button class="back-btn" id="levelBackBtn">
-                    BACK
+                <button id="level1Btn" class="level-card">
+                    🌿
+                    <h3>LEVEL 1</h3>
+                    <p>Starter Jungle</p>
+                    <small>UNLOCKED</small>
                 </button>
 
-            </section>
-
-            <section id="instructionsPanel" class="panel hidden">
-
-                <h2>HOW TO PLAY</h2>
-
-                <div class="instructions-content">
-                    <p>🎮 Move your chameleon through the jungle.</p>
-                    <p>🎨 Shift pigments to control thermopile networks.</p>
-                    <p>🔥 Collect energy from cooling embers.</p>
-                    <p>🚪 Activate auxiliary doors.</p>
-                    <p>⚠️ Avoid dangerous jungle obstacles.</p>
-                    <p>🏆 Complete Level 1 to unlock Level 2.</p>
-                </div>
-
-                <button class="back-btn" id="instructionsBackBtn">
-                    BACK
+                <button id="level2Btn" class="level-card locked" disabled>
+                    🔒
+                    <h3>LEVEL 2</h3>
+                    <p>Dangerous Jungle</p>
+                    <small>LOCKED</small>
                 </button>
 
-            </section>
+            </div>
 
-            <section id="introPanel" class="panel hidden">
+            <button class="back-btn" id="levelBackBtn">BACK</button>
 
-                <h2>JUNGLE MISSION</h2>
+        </section>
 
-                <p>
-                    The chromatic jungle has lost its energy.
-                    Control the pigment-shift thermopile,
-                    collect cooling embers and activate
-                    the auxiliary doors to survive.
+        <!-- INSTRUCTIONS -->
+        <section id="instructionsPanel" class="panel hidden">
+
+            <h2>HOW TO PLAY</h2>
+
+            <div class="instructions-content">
+                <p>🎮 Move your chameleon through the jungle.</p>
+                <p>🎨 Shift pigments to control thermopile networks.</p>
+                <p>🔥 Collect energy from cooling embers.</p>
+                <p>🚪 Activate auxiliary doors.</p>
+                <p>⚠️ Avoid dangerous obstacles.</p>
+                <p>🏆 Complete Level 1 to unlock Level 2.</p>
+            </div>
+
+            <button class="back-btn" id="instructionsBackBtn">BACK</button>
+
+        </section>
+
+        <!-- GAMEPLAY SCREEN -->
+        <section id="gameScreen" class="hidden">
+
+            <div class="game-topbar">
+
+                <div>
+                    <span class="level-label">CURRENT MISSION</span>
+                    <h2 id="levelName">LEVEL 1 - STARTER JUNGLE</h2>
+                </div>
+
+                <div class="timer-box">
+                    ⏱ TIME
+                    <span id="timer">120</span>
+                </div>
+
+            </div>
+
+            <!-- PLAYER HUD -->
+            <div class="player-hud">
+
+                <div class="hud-item">
+                    <span>❤️ HEALTH</span>
+                    <strong id="health">100</strong>
+                </div>
+
+                <div class="hud-item">
+                    <span>🔥 ENERGY</span>
+                    <strong id="energy">0 / 3</strong>
+                </div>
+
+                <div class="hud-item">
+                    <span>🎨 PIGMENT</span>
+                    <strong id="pigment">GREEN</strong>
+                </div>
+
+            </div>
+
+            <!-- GAME CANVAS -->
+            <div class="canvas-container">
+
+                <canvas id="gameCanvas" width="900" height="500">
+                </canvas>
+
+            </div>
+
+            <!-- THERMOPILE STATUS -->
+            <div class="thermopile-status">
+
+                <h3>⚡ THERMOPILE NETWORK</h3>
+
+                <div class="energy-track">
+                    <div id="energyBar"></div>
+                </div>
+
+                <p id="thermopileStatus">
+                    Waiting for cooling ember energy...
                 </p>
 
-                <button id="playLevel1Btn" class="menu-btn primary">
-                    ENTER LEVEL 1
-                </button>
+            </div>
 
-                <button id="introBackBtn" class="back-btn">
-                    BACK
-                </button>
+            <!-- GAME CONTROLS -->
+            <div class="game-controls">
 
-            </section>
+                <button id="pauseBtn">⏸ PAUSE</button>
 
-        </main>
+                <button id="restartBtn">↻ RESTART</button>
 
-        <footer>
-            <p>G1617 | CHAMELEON THERMOPILE | 2D ADVENTURE</p>
-        </footer>
+                <button id="exitBtn">✕ EXIT</button>
 
-    </div>
+            </div>
 
-    <script src="game.js"></script>
+        </section>
+
+        <!-- INTRODUCTION -->
+        <section id="introPanel" class="panel hidden">
+
+            <h2>JUNGLE MISSION</h2>
+
+            <p>
+                The chromatic jungle has lost its energy.
+                Control the pigment-shift thermopile,
+                collect cooling embers and activate
+                the auxiliary doors to survive.
+            </p>
+
+            <button id="playLevel1Btn" class="menu-btn primary">
+                ENTER LEVEL 1
+            </button>
+
+            <button id="introBackBtn" class="back-btn">
+                BACK
+            </button>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>G1617 | CHAMELEON THERMOPILE | 2D ADVENTURE</p>
+    </footer>
+
+</div>
+
+<script src="game.js"></script>
 
 </body>
 </html>

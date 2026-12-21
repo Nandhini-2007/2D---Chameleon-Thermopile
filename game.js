@@ -1,58 +1,64 @@
 
 const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
 
-// GAME STATE
+// GAME VARIABLES
 let currentLevel = 1;
 let level2Unlocked = false;
 let gameRunning = false;
+let gamePaused = false;
 
-// MENU ELEMENTS
-const startBtn = document.getElementById("startBtn");
-const levelBtn = document.getElementById("levelBtn");
-const instructionsBtn = document.getElementById("instructionsBtn");
+// GAME DATA
+let health = 100;
+let energy = 0;
+let timer = 120;
+let pigment = "GREEN";
 
+// PANELS
+const mainMenu = document.getElementById("mainMenu");
 const levelPanel = document.getElementById("levelPanel");
 const instructionsPanel =
     document.getElementById("instructionsPanel");
-
 const introPanel = document.getElementById("introPanel");
+const gameScreen = document.getElementById("gameScreen");
 
-// SHOW MENU PANEL
-function hidePanels() {
+// BUTTONS
+const startBtn = document.getElementById("startBtn");
+const levelBtn = document.getElementById("levelBtn");
+const instructionsBtn =
+    document.getElementById("instructionsBtn");
+
+// HIDE ALL SCREENS
+function hideAllScreens() {
+    mainMenu.classList.add("hidden");
     levelPanel.classList.add("hidden");
     instructionsPanel.classList.add("hidden");
     introPanel.classList.add("hidden");
+    gameScreen.classList.add("hidden");
 }
 
+// SHOW MAIN MENU
 function showMainMenu() {
-    hidePanels();
-
-    document.querySelector(".game-logo").classList.remove("hidden");
-    document.querySelector(".menu-buttons").classList.remove("hidden");
+    hideAllScreens();
+    mainMenu.classList.remove("hidden");
 }
 
-function showPanel(panel) {
-    document.querySelector(".game-logo").classList.add("hidden");
-    document.querySelector(".menu-buttons").classList.add("hidden");
-
-    hidePanels();
-
-    panel.classList.remove("hidden");
-}
-
-// START GAME BUTTON
-startBtn.addEventListener("click", () => {
-    showPanel(introPanel);
-});
-
-// LEVEL SELECTION
+// SHOW LEVEL SELECTION
 levelBtn.addEventListener("click", () => {
-    showPanel(levelPanel);
+    hideAllScreens();
+    levelPanel.classList.remove("hidden");
 });
 
-// INSTRUCTIONS
+// SHOW INSTRUCTIONS
 instructionsBtn.addEventListener("click", () => {
-    showPanel(instructionsPanel);
+    hideAllScreens();
+    instructionsPanel.classList.remove("hidden");
+});
+
+// START BUTTON
+startBtn.addEventListener("click", () => {
+    hideAllScreens();
+    introPanel.classList.remove("hidden");
 });
 
 // BACK BUTTONS
@@ -68,13 +74,10 @@ document.getElementById("introBackBtn")
 // LEVEL 1
 document.getElementById("level1Btn")
     .addEventListener("click", () => {
-
-        currentLevel = 1;
         startLevel(1);
-
     });
 
-// LEVEL 2 - LOCK PROTECTION
+// LEVEL 2 LOCK
 document.getElementById("level2Btn")
     .addEventListener("click", () => {
 
@@ -83,38 +86,129 @@ document.getElementById("level2Btn")
             return;
         }
 
-        currentLevel = 2;
         startLevel(2);
-
     });
 
-// ENTER LEVEL 1
+// INTRO PLAY
 document.getElementById("playLevel1Btn")
     .addEventListener("click", () => {
-
-        currentLevel = 1;
         startLevel(1);
-
     });
 
-// START LEVEL FUNCTION
+// START LEVEL
 function startLevel(level) {
 
     if (level === 2 && !level2Unlocked) {
-        alert("Level 2 is locked! Complete Level 1 first.");
+        alert("Level 2 is locked!");
         return;
     }
 
     currentLevel = level;
+
+    health = 100;
+    energy = 0;
+    timer = level === 1 ? 120 : 90;
+    pigment = "GREEN";
+
     gameRunning = true;
+    gamePaused = false;
 
-    console.log("Starting Level:", currentLevel);
+    hideAllScreens();
+    gameScreen.classList.remove("hidden");
 
-    alert("Level " + currentLevel + " will begin in the next phase!");
+    updateHUD();
+    drawPlaceholder();
 
+    console.log("Level " + level + " started");
 }
 
-// INITIAL MENU
+// PLACEHOLDER GAME SCREEN
+function drawPlaceholder() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#263d2d";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#8edb66";
+    ctx.font = "30px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "CHROMATIC JUNGLE",
+        canvas.width / 2,
+        220
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "18px Arial";
+
+    ctx.fillText(
+        "Gameplay environment coming in Phase 05",
+        canvas.width / 2,
+        270
+    );
+}
+
+// UPDATE HUD
+function updateHUD() {
+
+    document.getElementById("levelName").textContent =
+        currentLevel === 1
+        ? "LEVEL 1 - STARTER JUNGLE"
+        : "LEVEL 2 - DANGEROUS JUNGLE";
+
+    document.getElementById("health").textContent =
+        health;
+
+    document.getElementById("energy").textContent =
+        energy + " / " + (currentLevel === 1 ? 3 : 6);
+
+    document.getElementById("pigment").textContent =
+        pigment;
+
+    document.getElementById("timer").textContent =
+        timer;
+
+    document.getElementById("energyBar").style.width =
+        (energy / (currentLevel === 1 ? 3 : 6) * 100) + "%";
+
+    document.getElementById("thermopileStatus").textContent =
+        "Waiting for cooling ember energy...";
+}
+
+// PAUSE
+document.getElementById("pauseBtn")
+    .addEventListener("click", () => {
+
+        if (!gameRunning) return;
+
+        gamePaused = !gamePaused;
+
+        document.getElementById("pauseBtn").textContent =
+            gamePaused ? "▶ RESUME" : "⏸ PAUSE";
+    });
+
+// RESTART
+document.getElementById("restartBtn")
+    .addEventListener("click", () => {
+
+        if (gameRunning) {
+            startLevel(currentLevel);
+        }
+    });
+
+// EXIT
+document.getElementById("exitBtn")
+    .addEventListener("click", () => {
+
+        gameRunning = false;
+        gamePaused = false;
+
+        showMainMenu();
+    });
+
+// INITIALIZE
 showMainMenu();
 
-console.log("Chameleon Thermopile - Phase 02 Loaded");
+console.log("Phase 03 - Game Screen Ready");
