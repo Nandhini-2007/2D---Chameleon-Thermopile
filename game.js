@@ -1,8 +1,8 @@
 
-// ============================================
-// CHAMELEON THERMOPILE
-// PHASE 08 - PLATFORM AND COLLISION SYSTEM
-// ============================================
+ // ============================================
+ // CHAMELEON THERMOPILE
+ // PHASE 09 - PIGMENT SHIFT SYSTEM
+ // ============================================
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -62,6 +62,40 @@ let timer = 120;
 let score = 0;
 
 // ============================================
+// PIGMENT SYSTEM
+// ============================================
+
+const pigments = [
+    { name: "GREEN", color: "#65d64b", glow: "#9cff70" },
+    { name: "RED", color: "#ed5353", glow: "#ff8585" },
+    { name: "BLUE", color: "#4c9be8", glow: "#83c8ff" },
+    { name: "YELLOW", color: "#f5d44b", glow: "#fff18a" }
+];
+
+let currentPigment = 0;
+
+function changePigment(index) {
+
+    if (index < 0 || index >= pigments.length) return;
+
+    currentPigment = index;
+
+    player.color = pigments[index].color;
+
+    updateHUD();
+
+    // Colour transformation particles
+    createPigmentEffect();
+}
+
+function nextPigment() {
+
+    const next = (currentPigment + 1) % pigments.length;
+
+    changePigment(next);
+}
+
+// ============================================
 // KEYBOARD CONTROLS
 // ============================================
 
@@ -81,11 +115,34 @@ document.addEventListener("keydown", function(event) {
     if (event.code === "ArrowDown") keys.ArrowDown = true;
     if (event.code === "Space") keys.Space = true;
 
+    // Prevent browser scrolling
     if (
         ["ArrowLeft", "ArrowRight", "ArrowUp",
          "ArrowDown", "Space"].includes(event.code)
     ) {
         event.preventDefault();
+    }
+
+    // Pigment selection
+    if (event.code === "Digit1" || event.code === "Numpad1") {
+        changePigment(0);
+    }
+
+    if (event.code === "Digit2" || event.code === "Numpad2") {
+        changePigment(1);
+    }
+
+    if (event.code === "Digit3" || event.code === "Numpad3") {
+        changePigment(2);
+    }
+
+    if (event.code === "Digit4" || event.code === "Numpad4") {
+        changePigment(3);
+    }
+
+    // Cycle pigments
+    if (event.code === "KeyQ" && !event.repeat) {
+        nextPigment();
     }
 });
 
@@ -107,7 +164,7 @@ window.addEventListener("blur", function() {
 // ============================================
 
 const player = {
-    x: 100,
+    x: 50,
     y: 345,
     width: 55,
     height: 45,
@@ -126,15 +183,58 @@ const player = {
 };
 
 // ============================================
-// PIGMENT COLORS
+// PIGMENT EFFECT PARTICLES
 // ============================================
 
-const pigmentColors = {
-    GREEN: "#65d64b",
-    RED: "#ed5353",
-    BLUE: "#4c9be8",
-    YELLOW: "#f5d44b"
-};
+let pigmentParticles = [];
+
+function createPigmentEffect() {
+
+    pigmentParticles = [];
+
+    for (let i = 0; i < 12; i++) {
+
+        pigmentParticles.push({
+            x: player.x + player.width / 2,
+            y: player.y + player.height / 2,
+            vx: (Math.random() - 0.5) * 140,
+            vy: (Math.random() - 0.5) * 140,
+            life: 0.5,
+            color: player.color
+        });
+    }
+}
+
+function updatePigmentParticles(deltaTime) {
+
+    pigmentParticles.forEach(particle => {
+
+        particle.x += particle.vx * deltaTime;
+        particle.y += particle.vy * deltaTime;
+        particle.life -= deltaTime;
+    });
+
+    pigmentParticles = pigmentParticles.filter(
+        particle => particle.life > 0
+    );
+}
+
+function drawPigmentParticles() {
+
+    pigmentParticles.forEach(particle => {
+
+        ctx.save();
+
+        ctx.globalAlpha = Math.max(0, particle.life / 0.5);
+        ctx.fillStyle = particle.color;
+
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+}
 
 // ============================================
 // PLATFORM SYSTEM
@@ -147,7 +247,6 @@ const platforms = [
     { x: 720, y: 280, w: 120, h: 20 }
 ];
 
-// Ground position
 const ground = {
     x: 0,
     y: 390,
@@ -178,19 +277,16 @@ function showMainMenu() {
 }
 
 startBtn.addEventListener("click", function() {
-
     hideAllScreens();
     introPanel.style.display = "block";
 });
 
 levelBtn.addEventListener("click", function() {
-
     hideAllScreens();
     levelPanel.style.display = "block";
 });
 
 instructionsBtn.addEventListener("click", function() {
-
     hideAllScreens();
     instructionsPanel.style.display = "block";
 });
@@ -240,8 +336,12 @@ function startLevel(level) {
     player.velocityY = 0;
     player.onGround = true;
     player.facing = 1;
-    player.color = pigmentColors.GREEN;
     player.animationTime = 0;
+
+    currentPigment = 0;
+    player.color = pigments[0].color;
+
+    pigmentParticles = [];
 
     Object.keys(keys).forEach(key => keys[key] = false);
 
@@ -250,6 +350,8 @@ function startLevel(level) {
 
     gameRunning = true;
     gamePaused = false;
+
+    if (pauseBtn) pauseBtn.textContent = "Pause";
 
     updateHUD();
 
@@ -275,6 +377,8 @@ function gameLoop(timestamp) {
         jungleTime += deltaTime;
 
         updatePlayer(deltaTime);
+        updatePigmentParticles(deltaTime);
+
         drawGame();
     }
 
@@ -282,28 +386,13 @@ function gameLoop(timestamp) {
 }
 
 // ============================================
-// PHASE 08 - RECTANGLE COLLISION
-// ============================================
-
-function rectanglesOverlap(a, b) {
-
-    return (
-        a.x < b.x + b.w &&
-        a.x + a.width > b.x &&
-        a.y < b.y + b.h &&
-        a.y + a.height > b.y
-    );
-}
-
-// ============================================
-// PHASE 08 - PLATFORM COLLISION
+// PLATFORM COLLISION SYSTEM
 // ============================================
 
 function checkPlatformCollisions(previousBottom) {
 
     player.onGround = false;
 
-    // Check each platform
     for (const platform of platforms) {
 
         const playerBottom = player.y + player.height;
@@ -316,7 +405,6 @@ function checkPlatformCollisions(previousBottom) {
             previousBottom <= platform.y &&
             playerBottom >= platform.y;
 
-        // Landing on top of a platform
         if (
             horizontalOverlap &&
             crossedPlatformTop &&
@@ -331,27 +419,22 @@ function checkPlatformCollisions(previousBottom) {
         }
     }
 
-    // Ground collision
-    const groundTop = ground.y;
+    if (player.y + player.height >= ground.y) {
 
-    if (player.y + player.height >= groundTop) {
-
-        player.y = groundTop - player.height;
+        player.y = ground.y - player.height;
         player.velocityY = 0;
         player.onGround = true;
     }
 }
 
 // ============================================
-// PLAYER MOVEMENT AND COLLISION UPDATE
+// PLAYER MOVEMENT
 // ============================================
 
 function updatePlayer(deltaTime) {
 
-    // Save previous position before movement
     const previousBottom = player.y + player.height;
 
-    // Horizontal movement
     if (keys.ArrowLeft) {
         player.x -= player.speed * deltaTime;
         player.facing = -1;
@@ -362,7 +445,6 @@ function updatePlayer(deltaTime) {
         player.facing = 1;
     }
 
-    // Jump
     if (
         (keys.Space || keys.ArrowUp) &&
         player.onGround
@@ -372,16 +454,11 @@ function updatePlayer(deltaTime) {
         player.onGround = false;
     }
 
-    // Gravity
     player.velocityY += player.gravity * deltaTime;
-
-    // Vertical movement
     player.y += player.velocityY * deltaTime;
 
-    // Platform and ground collision
     checkPlatformCollisions(previousBottom);
 
-    // Screen boundaries
     if (player.x < 0) {
         player.x = 0;
     }
@@ -403,6 +480,8 @@ function drawGame() {
 
     drawJungleEnvironment();
     drawPlayer();
+    drawPigmentParticles();
+    drawPigmentIndicator();
 }
 
 // ============================================
@@ -491,13 +570,7 @@ function drawVines() {
 function drawGround() {
 
     ctx.fillStyle = "#68472c";
-
-    ctx.fillRect(
-        ground.x,
-        ground.y,
-        ground.width,
-        ground.height
-    );
+    ctx.fillRect(ground.x, ground.y, ground.width, ground.height);
 
     ctx.fillStyle = "#398b43";
     ctx.fillRect(0, ground.y, canvas.width, 15);
@@ -530,16 +603,6 @@ function drawPlatforms() {
             platform.w,
             7
         );
-
-        // Platform edge details
-        ctx.fillStyle = "#a77a43";
-
-        ctx.fillRect(
-            platform.x + 8,
-            platform.y + 10,
-            12,
-            4
-        );
     });
 }
 
@@ -548,10 +611,7 @@ function drawGlowingPlants() {
     for (let i = 0; i < 8; i++) {
 
         const x = 45 + i * 115;
-        const y = 370;
-
-        const glow =
-            0.5 + Math.sin(jungleTime * 3 + i) * 0.3;
+        const glow = 0.5 + Math.sin(jungleTime * 3 + i) * 0.3;
 
         ctx.save();
 
@@ -561,7 +621,7 @@ function drawGlowingPlants() {
         ctx.shadowBlur = 20;
 
         ctx.beginPath();
-        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.arc(x, 370, 6, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -587,11 +647,8 @@ function drawParticles() {
 
     for (let i = 0; i < 15; i++) {
 
-        let x =
-            (i * 83 + jungleTime * 15) % canvas.width;
-
-        let y =
-            100 + Math.sin(jungleTime + i) * 40 + i * 15;
+        let x = (i * 83 + jungleTime * 15) % canvas.width;
+        let y = 100 + Math.sin(jungleTime + i) * 40 + i * 15;
 
         ctx.fillStyle = "rgba(210,255,160,0.7)";
 
@@ -681,15 +738,7 @@ function drawPlayerHead() {
     ctx.fillStyle = player.color;
 
     ctx.beginPath();
-
-    ctx.arc(
-        headX,
-        player.y + 18,
-        15,
-        0,
-        Math.PI * 2
-    );
-
+    ctx.arc(headX, player.y + 18, 15, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = "white";
@@ -758,14 +807,8 @@ function drawPlayerLegs() {
         let x = player.x + 15 + i * 23;
 
         ctx.beginPath();
-
         ctx.moveTo(x, player.y + 35);
-
-        ctx.lineTo(
-            x - 4,
-            player.y + 43 + legMovement
-        );
-
+        ctx.lineTo(x - 4, player.y + 43 + legMovement);
         ctx.stroke();
     }
 }
@@ -777,6 +820,44 @@ function drawPlayer() {
     drawPlayerBody();
     drawPlayerLegs();
     drawPlayerHead();
+}
+
+// ============================================
+// PIGMENT INDICATOR
+// ============================================
+
+function drawPigmentIndicator() {
+
+    const pigment = pigments[currentPigment];
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(15, 15, 190, 65);
+
+    ctx.strokeStyle = pigment.color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(15, 15, 190, 65);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 13px Arial";
+    ctx.fillText("ACTIVE PIGMENT", 28, 37);
+
+    ctx.fillStyle = pigment.color;
+    ctx.shadowColor = pigment.glow;
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.arc(40, 59, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.fillText(pigment.name, 60, 64);
+
+    ctx.restore();
 }
 
 // ============================================
@@ -798,7 +879,8 @@ function updateHUD() {
     }
 
     if (pigmentText) {
-        pigmentText.textContent = "GREEN";
+        pigmentText.textContent = pigments[currentPigment].name;
+        pigmentText.style.color = pigments[currentPigment].color;
     }
 
     if (timerText) {
@@ -810,7 +892,8 @@ function updateHUD() {
     }
 
     if (thermopileStatus) {
-        thermopileStatus.textContent = "Waiting for energy";
+        thermopileStatus.textContent =
+            "Active pigment: " + pigments[currentPigment].name;
     }
 }
 
@@ -824,9 +907,7 @@ pauseBtn.addEventListener("click", function() {
 
     gamePaused = !gamePaused;
 
-    pauseBtn.textContent = gamePaused
-        ? "Resume"
-        : "Pause";
+    pauseBtn.textContent = gamePaused ? "Resume" : "Pause";
 });
 
 // ============================================
@@ -853,12 +934,12 @@ exitBtn.addEventListener("click", function() {
 });
 
 // ============================================
-// INITIALIZE
+// INITIALIZE GAME
 // ============================================
 
 showMainMenu();
 drawGame();
 
 // ============================================
-// END OF PHASE 08
+// END OF PHASE 09
 // ============================================
