@@ -1,421 +1,116 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Chameleon Thermopile | Adventure Game</title>
-
+    <title>Chameleon Thermopile</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-    <!-- ================= MAIN MENU ================= -->
+<div class="app">
 
-    <main id="mainMenu" class="screen panel">
+    <header>
+        <h1>🦎 Chameleon Thermopile</h1>
+        <p>Explore the Chromatic Jungle</p>
+    </header>
 
-        <div class="menu-background"></div>
-
-        <div class="menu-content">
-
-            <div class="game-logo">🦎</div>
-
-            <p class="eyebrow">CHROMATIC JUNGLE ADVENTURE</p>
-
-            <h1>CHAMELEON<br>
-                <span>THERMOPILE</span>
-            </h1>
-
-            <p class="subtitle">
-                Master the pigments. Power the jungle.
-                Discover the hidden path.
-            </p>
-
-            <div class="menu-buttons">
-
-                <button id="startBtn" class="primary-btn">
-                    ▶ START GAME
-                </button>
-
-                <button id="levelBtn" class="secondary-btn">
-                    ◈ SELECT LEVEL
-                </button>
-
-                <button id="instructionsBtn" class="secondary-btn">
-                    ? HOW TO PLAY
-                </button>
-
-            </div>
-
-            <p class="version">G1617 · HTML5 CANVAS ADVENTURE</p>
-
-        </div>
-
+    <main id="mainMenu" class="panel">
+        <h2>Welcome, Explorer!</h2>
+        <p>Collect cooling embers, switch pigments and activate the jungle doors.</p>
+        <button id="startBtn">START GAME</button>
+        <button id="levelBtn">LEVEL SELECT</button>
+        <button id="instructionsBtn">HOW TO PLAY</button>
     </main>
 
-
-    <!-- ================= LEVEL SELECTION ================= -->
-
-    <section id="levelPanel" class="screen panel hidden">
-
-        <div class="section-container">
-
-            <button id="levelBackBtn" class="back-btn">
-                ← BACK TO MENU
-            </button>
-
-            <p class="eyebrow">CHOOSE YOUR CHALLENGE</p>
-
-            <h2>SELECT LEVEL</h2>
-
-            <div class="level-grid">
-
-                <article class="level-card">
-
-                    <div class="level-number">01</div>
-
-                    <div class="level-icon">🌿</div>
-
-                    <h3>Chromatic Jungle</h3>
-
-                    <p>
-                        Explore the jungle, collect cooling
-                        embers and activate the auxiliary door.
-                    </p>
-
-                    <span class="level-status unlocked">
-                        ● UNLOCKED
-                    </span>
-
-                    <button id="level1Btn" class="primary-btn">
-                        PLAY LEVEL 1
-                    </button>
-
-                </article>
-
-
-                <article class="level-card">
-
-                    <div class="level-number">02</div>
-
-                    <div class="level-icon">⚡</div>
-
-                    <h3>Thermopile Challenge</h3>
-
-                    <p>
-                        Activate dual pigment targets, avoid
-                        predators and cross collapsing platforms.
-                    </p>
-
-                    <span id="level2Status" class="level-status locked">
-                        🔒 LOCKED
-                    </span>
-
-                    <button id="level2Btn" class="primary-btn" disabled>
-                        LEVEL 2 - LOCKED
-                    </button>
-
-                </article>
-
-            </div>
-
-        </div>
-
+    <section id="introPanel" class="panel hidden">
+        <h2>Ready for Adventure?</h2>
+        <p>Complete Level 1 to unlock Level 2.</p>
+        <button id="playLevel1Btn">PLAY LEVEL 1</button>
+        <button id="introBackBtn" class="secondary">BACK</button>
     </section>
 
-
-    <!-- ================= INSTRUCTIONS ================= -->
-
-    <section id="instructionsPanel" class="screen panel hidden">
-
-        <div class="section-container">
-
-            <button id="instructionsBackBtn" class="back-btn">
-                ← BACK TO MENU
-            </button>
-
-            <p class="eyebrow">PLAYER GUIDE</p>
-
-            <h2>HOW TO PLAY</h2>
-
-            <div class="instructions-grid">
-
-                <article class="info-card">
-                    <span class="info-icon">🎮</span>
-                    <h3>Movement</h3>
-                    <p>
-                        Use A and D or the arrow keys to
-                        move your chameleon.
-                    </p>
-                </article>
-
-                <article class="info-card">
-                    <span class="info-icon">🦘</span>
-                    <h3>Jump</h3>
-                    <p>
-                        Press Space, W or the Up Arrow
-                        to jump over obstacles.
-                    </p>
-                </article>
-
-                <article class="info-card">
-                    <span class="info-icon">🎨</span>
-                    <h3>Pigment Shift</h3>
-                    <p>
-                        Use keys 1–4 to switch between
-                        green, red, blue and yellow.
-                    </p>
-                </article>
-
-                <article class="info-card">
-                    <span class="info-icon">🔥</span>
-                    <h3>Collect Embers</h3>
-                    <p>
-                        Collect cooling embers to increase
-                        energy and earn points.
-                    </p>
-                </article>
-
-                <article class="info-card">
-                    <span class="info-icon">🚪</span>
-                    <h3>Activate Door</h3>
-                    <p>
-                        Reach the door with sufficient energy
-                        and press E to activate it.
-                    </p>
-                </article>
-
-                <article class="info-card">
-                    <span class="info-icon">⚠️</span>
-                    <h3>Avoid Danger</h3>
-                    <p>
-                        Avoid hazards, predators and unstable
-                        platforms in Level 2.
-                    </p>
-                </article>
-
-            </div>
-
-            <div class="control-reference">
-
-                <h3>KEYBOARD CONTROLS</h3>
-
-                <div class="control-list">
-                    <span><kbd>A</kbd> / <kbd>←</kbd> Move Left</span>
-                    <span><kbd>D</kbd> / <kbd>→</kbd> Move Right</span>
-                    <span><kbd>SPACE</kbd> Jump</span>
-                    <span><kbd>1–4</kbd> Change Pigment</span>
-                    <span><kbd>Q</kbd> Cycle Pigment</span>
-                    <span><kbd>E</kbd> Interact</span>
-                    <span><kbd>P</kbd> / <kbd>ESC</kbd> Pause</span>
-                </div>
-
-            </div>
-
-        </div>
-
+    <section id="levelPanel" class="panel hidden">
+        <h2>Select Level</h2>
+        <button id="level1Btn">LEVEL 1</button>
+        <button id="level2Btn" disabled>LEVEL 2 - LOCKED</button>
+        <button id="levelBackBtn" class="secondary">BACK</button>
     </section>
 
-
-    <!-- ================= GAME INTRO ================= -->
-
-    <section id="introPanel" class="screen panel hidden">
-
-        <div class="intro-card">
-
-            <div class="game-logo">🦎</div>
-
-            <p class="eyebrow">YOUR ADVENTURE BEGINS</p>
-
-            <h2>Welcome to the<br>
-                Chromatic Jungle</h2>
-
-            <p>
-                Control the chameleon, master four pigments,
-                collect cooling embers and restore the
-                thermopile network.
-            </p>
-
-            <p>
-                Complete Level 1 to unlock the advanced
-                jungle challenge.
-            </p>
-
-            <button id="playLevel1Btn" class="primary-btn">
-                START LEVEL 1 →
-            </button>
-
-            <button id="introBackBtn" class="text-btn">
-                Back to menu
-            </button>
-
-        </div>
-
+    <section id="instructionsPanel" class="panel hidden">
+        <h2>How to Play</h2>
+        <p>A / Left Arrow - Move Left</p>
+        <p>D / Right Arrow - Move Right</p>
+        <p>Space / W / Up - Jump</p>
+        <p>1–4 - Change Pigment</p>
+        <p>Q - Cycle Pigment</p>
+        <p>E - Interact with objects</p>
+        <p>P / Escape - Pause</p>
+        <button id="instructionsBackBtn" class="secondary">BACK</button>
     </section>
 
-
-    <!-- ================= GAME SCREEN ================= -->
-
-    <section id="gameScreen" class="screen game-screen hidden">
-
-        <header class="game-header">
-
-            <div class="game-header-title">
-                <span>🦎</span>
-                <div>
-                    <h2>CHAMELEON THERMOPILE</h2>
-                    <p>CHROMATIC JUNGLE ADVENTURE</p>
-                </div>
-            </div>
-
-            <div class="level-indicator">
-                <span>MISSION</span>
-                <strong id="levelName">LEVEL 1</strong>
-            </div>
-
-        </header>
-
-
-        <!-- GAME HUD -->
+    <section id="gameScreen" class="hidden">
 
         <div class="game-hud">
 
             <div class="hud-card">
-
                 <span>❤️ HEALTH</span>
-
                 <div class="hud-bar">
-                    <div
-                        id="healthBar"
-                        class="hud-fill health-fill">
-                    </div>
+                    <div id="healthBar" class="hud-fill health-fill"></div>
                 </div>
-
                 <strong id="health">100%</strong>
-
             </div>
 
-
             <div class="hud-card">
-
                 <span>⚡ ENERGY</span>
-
                 <div class="hud-bar">
-                    <div
-                        id="energyBar"
-                        class="hud-fill energy-fill">
-                    </div>
+                    <div id="energyBar" class="hud-fill energy-fill"></div>
                 </div>
-
                 <strong id="energy">0%</strong>
-
             </div>
 
-
             <div class="hud-card">
-
                 <span>🏆 SCORE</span>
-
                 <strong id="score">0</strong>
-
             </div>
 
-
             <div class="hud-card">
-
                 <span>⏱ TIME</span>
-
                 <strong id="timer">120s</strong>
-
             </div>
 
-
             <div class="hud-card">
-
                 <span>🎨 PIGMENT</span>
-
                 <strong id="pigment">GREEN</strong>
-
             </div>
-
 
             <div class="hud-card">
-
                 <span>🎯 TARGETS</span>
-
                 <strong id="targetProgress">N/A</strong>
-
             </div>
 
         </div>
 
-
-        <!-- CANVAS GAME AREA -->
-
-        <div class="canvas-wrapper">
-
-            <canvas
-                id="gameCanvas"
-                width="900"
-                height="500">
-            </canvas>
-
-        </div>
-
-
-        <!-- GAME CONTROLS -->
+        <h3 id="levelName">LEVEL 1</h3>
 
         <div class="game-actions">
-
-            <button id="pauseBtn" class="action-btn">
-                ⏸ PAUSE
-            </button>
-
-            <button id="restartBtn" class="action-btn restart-btn">
-                ↻ RESTART
-            </button>
-
-            <button id="soundBtn" class="action-btn">
-                🔊 SOUND ON
-            </button>
-
-            <button id="exitBtn" class="action-btn exit-btn">
-                ✕ EXIT
-            </button>
-
+            <button id="pauseBtn">PAUSE</button>
+            <button id="restartBtn">RESTART</button>
+            <button id="soundBtn">SOUND ON</button>
+            <button id="exitBtn">EXIT</button>
         </div>
 
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
 
-        <!-- CONTROL HINT -->
-
-        <div class="game-control-hint">
-
-            <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
-
-            <span><kbd>SPACE</kbd> Jump</span>
-
-            <span><kbd>1–4</kbd> Pigment</span>
-
-            <span><kbd>E</kbd> Interact</span>
-
-            <span><kbd>P</kbd> Pause</span>
-
-        </div>
-
-        <footer class="game-footer">
-            G1617 · CHAMELEON THERMOPILE · PHASE 20
-        </footer>
+        <p class="help-text">
+            Move: A/D | Jump: SPACE | Pigment: 1-4 | Interact: E
+        </p>
 
     </section>
 
+</div>
 
-    <!-- ================= JAVASCRIPT ================= -->
-
-    <script src="game.js"></script>
-
+<script src="game.js"></script>
 </body>
-
 </html>
